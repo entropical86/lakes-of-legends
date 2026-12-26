@@ -1,62 +1,96 @@
-# Lakes of Legends, a tribute
+![Lakes of Legends](docs/img/logo.jpg)
 
-A MUD in the spirit of Legends of the Lakes, written from scratch. It uses none of the original game's
-code or areas, nor any DikuMUD, Merc or Envy code.
+# Lakes of Legends
 
-## Play alone
-Open `index.html` in Chrome or Edge. Keep the other `.js` files beside it. The first time, choose a folder for your
-save file; new versions of the game keep using it. Opened this way, Victoria uses her own written lines; on claude.ai
-she can also answer through Claude.
+**Thirteen lakes. A thousand and one levels. One eternal weapon. Victoria, who has opinions. And Jack, who is a dog.**
+
+Lakes of Legends is a text adventure in the spirit of the 1990s MUDs, the online worlds you explored by typing. You still type `kill rat`. But now the lake glows under an aurora, your weapon is on fire, and a small farm dog is telling you about his career.
+
+It is free, it runs in your browser, and there is nothing to install.
+
+[**Command guide**](docs/COMMANDS.md) · [Play](#play) · [Run it for friends](#run-it-for-friends) · [How it is built](docs/DEVELOPING.md)
+
+## One weapon. For ever. And it is hungry.
+
+![The six weapons of Eternal Chaos](docs/img/weapons.jpg)
+
+You get one weapon on your first day, and you will never hold another. It starts out asleep, and it looks like junk. Then you feed it an orb of chaos, and something very old opens its eyes.
+
+Every orb you **meld** into it makes it stronger and changes how it looks and fights:
+
+| Orb | Your weapon | And you |
+| --- | --- | --- |
+| Crimson | burns | hit harder |
+| Azure | is wrapped in living water | win back mana with every hit |
+| Verdant | is overgrown with vines that flower | win back health with every hit |
+| Golden | is banded with gold and written with runes | land more critical hits |
+| Umbral | trails violet shadow, and the shadow has eyes | strike extra blows |
+
+Mix the colours as you like. Now and then a meld surges and counts twice. Over a hundred ranks your weapon goes from Waking to Restless, Howling, Sundering and at last **Apocalyptic**.
+
+Each class has its own: the Warrior's Greatsword, the Thief's Twin Daggers, the Cleric's Warhammer, the Mage's Grimoire, the Psionicist's Staff and the Lakewarden's Trident.
+
+## From "tickle" to CHAOTIC
+
+![A Psionicist hits a whole room at once, for CHAOTIC damage](docs/img/chaotic.jpg)
+
+Your first blow will *tickle* a rat. Years of melding later you will MUTILATE, OBLITERATE and DISINTEGRATE, and one day a single thought will roll through the room and do **CHAOTIC** damage: 40,000 or more in one hit.
+
+## You are never alone
+
+- **Victoria** is the Wailing Queen, a healer, and a merchant with a shop in her handbag. She drowned once, and got a crown out of it. She patches you up in fights, teleports you anywhere, and answers when you talk to her.
+- **Jack** is a small farm terrier with a halo. He throws himself in front of blows meant for you, sniffs out treasure, and never stops talking. He cannot die, but he does faint.
+
+## What else is in it
+
+- **Quests that are more than killing:** riddles, thefts to solve, treasure hunts, and tales in which you decide what happens.
+- **Six classes and seven races.** At level 100 you master your class or learn a second one. The Unliving cannot die: Death asks them a riddle instead.
+- **Thirteen lakes, each with its master.** Bosses draw back for a great blow, and you have four seconds to brace.
+- **Moving pictures** made of glowing dots, for every hero, creature and weapon.
+- **Easy on your hands.** The numpad walks, `mt` casts mind thrust, and you can make your own shortcuts.
+
+## Play
+
+1. Download this repository: the green **Code** button, then **Download ZIP**. Unpack it.
+2. Open `index.html` in Chrome or Edge on a computer.
+3. Choose a folder for your save file, a name, a race and a class.
+
+Then type these, one at a time:
+
+```
+quest
+astral reedmarsh
+kill rat
+hint
+```
+
+`hint` always knows what to do next. The [command guide](docs/COMMANDS.md) has everything else.
 
 ## Run it for friends
-You need Node.js 18 or newer, and nothing else.
 
-    node server.js                 # port 3456, as in the old days
-    PORT=4000 XP_RATE=2 node server.js
+The same game also runs as a real MUD that friends join over telnet, with groups, clans and duels. You need Node.js 18 or newer, and nothing else.
 
-Players connect with any MUD client, or `telnet <your address> 3456`.
-Characters are saved in `players/`, one file each, with hashed passwords. Back that folder up.
-The server sends colour and block art, so set your MUD client to UTF-8. `art off` turns pictures off.
-Victoria is there too, with her written lines.
-Telnet is not encrypted, so tell players to choose a password they use nowhere else.
-Browser characters and server characters are separate.
+```
+node server.js                          # port 3456, as in the old days
+PORT=4000 XP_RATE=2 node server.js      # another port, twice the experience
+```
 
-## Shortcuts
-Skills answer to their initials: `mt` is mind thrust. `alias zap cast mind thrust` makes your own,
-`alias` lists them, `unalias zap` removes one. Chain commands with a semicolon.
+Players connect with any MUD client, or with `telnet <your address> 3456`.
 
-## Victoria and Jack
-Victoria is the Banshee Queen, and still a cleric who blesses you for good, heals you by herself and talks: `v hello`, `v heal me`, `v wait here`.
-Her healing comes out of a limited supply, her grace, that only returns between fights.
-`astral` lists every place she can teleport you to, `astral forge` goes there.
-Jack is a Boerenfox, a small farm terrier, and he talks. He takes some of the blows meant for you. He cannot die, but he faints: `pray` for a minute to wake him.
-Their lines and characters are in `victoria.js`.
+- Characters are saved in `players/`, one file each, with hashed passwords. Back that folder up. `PLAYERS=<folder>` puts them somewhere else.
+- Telnet is not encrypted, so ask players to choose a password they use nowhere else.
+- Set your MUD client to UTF-8 to see the pictures, or type `art off`.
+- Characters in the browser and on the server are separate.
 
-In the browser, F1 to F10 command Victoria and Jack.
+## Where it comes from
 
-## Quests
-`quest` offers three: a hunt, and two out of riddles, mysteries, treasure hunts and tales with choices. Answer with a
-number. They are paid wherever you are. Small surprises turn up on the road, and Quill plays `dice` in the tavern.
-Bosses announce a great blow: `brace`, or `b`.
+This is a tribute to Legends of the Lakes, written from scratch. It uses none of the original game's code or areas, nor any DikuMUD, Merc or Envy code.
 
-## What came from the old games
 From the old listings of Legends of the Lakes: 1,001 levels, one class to level 100 and then single or
 dual class, quest ranks from Champion at 164 to Legend, a battlefield without loss, clans, saved gear.
 From Chaos MUD: a class weapon that grows by melding orbs won on quests.
 Everything else (races, skills, places, creatures, the names of the middle ranks) is invented.
 
 ## Change it
-- `world.js` holds every room, creature and boss. Add a line to add a room.
-- `help.js` holds the help pages. They read their numbers from the game, so they follow your changes.
-- `art.js` draws every picture in 16 colours. `victoria.js` holds Victoria and Jack.
-- `glow.js` turns the pictures in the browser into moving dots of light on the graphics card (WebGL): the logo, and sculpted heads for every race and class, Victoria and Jack. Foes are sculpted from their entry in the art.js `F` table (shape, colour, eyes, mouth, extras), so a new foe there gets a 3D head by itself. Weapons are art.js pictures brought to life. Without WebGL the page shows art.js as it is; telnet always does. The engine reports blows in `p.hits` when a page sets it to an array.
-  Its programs are prepared at the start, behind the progress bar (`ALL`, `preload`). Keep a creature's shape in one place in a shader: Windows copies it into every place that asks for it, and preparing it then takes many times longer.
-- `quests.js` holds the riddles, mysteries, tales, surprises and dice. The top of the file explains how a scene is written.
-- `forsaken.js` holds the Forsaken (Death's riddles, their answers and hints, the minute of contemplation), Penance and Psychic Scream.
-- `disk.js` keeps characters in a save file in a folder you choose, when the game is opened as a file. `node build-local.js` puts the whole game in one file, handy to send to somebody.
-- `shop.js` holds Victoria's shop: beads, prices and the surprise box.
-- `weapons.js` holds the six weapons of Eternal Chaos: their names, their lore and how they are drawn.
-- `engine.js` starts with races, classes, skills and ranks. `F` holds the balance formulas,
-  and `DAMAGE` the ladder of damage words up to CHAOTIC.
-- `node test/features.js`, `node test/server.js` and `node test/play.js mage thief elf 1` check it.
-  The last one is a bot that plays from level 1 to Legend. `node test/probe.js` measures fights.
+
+Rooms, creatures, riddles and prices are all in plain files that are easy to edit. [How the game is built](docs/DEVELOPING.md) shows where everything is and how to test it.
