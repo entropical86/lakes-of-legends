@@ -131,7 +131,7 @@ The choice at level 100 cannot be undone.
 | Command | What it does | Also |
 | --- | --- | --- |
 | `inventory` | What you carry | `i`, `inv` |
-| `equipment` | What you wear | `eq` |
+| `equipment`, or `look self` | Your whole outfit on one big screen: a picture of every piece, how good it is, and what to replace | `eq` |
 | `wear all` | Put on the best of everything you carry | `wear best` |
 | `wear <item>` | Put one thing on | `wield`, `hold` |
 | `remove <item>` | Take something off | |

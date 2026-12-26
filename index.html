@@ -42,6 +42,23 @@ input{background:#000;border:2px solid var(--rim);min-height:44px;padding:4px 12
 #next{flex:1;font-size:15px;line-height:1.25;color:#c9e6ea}
 #top{flex:none;display:flex;gap:5px}#top button{min-height:30px;font-size:14px;padding:0 9px}
 #log{font-size:var(--fs,17px);line-height:1.6;grid-area:log;overflow-y:auto;padding:10px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+#log .closet{--n:1548px;white-space:normal;max-width:var(--n);margin:2px 0;background:#05060f;border:4px double #55ffff;line-height:1.25;container-type:inline-size;position:relative}
+#log .closet canvas{margin:0;border:0}
+.closet header{display:flex;justify-content:center;align-items:center;gap:14px;padding:5px 8px;background:repeating-linear-gradient(90deg,#0000aa 0 8px,#000090 8px 16px);border-bottom:4px double #55ffff;overflow:hidden;white-space:nowrap}
+.closet h2,.closet header i{font-style:normal;background:linear-gradient(90deg,#ff5555,#ffff55,#55ff55,#55ffff,#8f9bff,#ff55ff,#ff5555) 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:tide 6s steps(40) infinite}.closet h2{font-size:27px;font-weight:700;letter-spacing:3px;text-transform:uppercase}.closet header i{font-size:22px;letter-spacing:0}
+@keyframes tide{to{background-position:300% 0}}
+.closet .body{display:grid;grid-template-columns:minmax(0,1fr) 320px minmax(0,1fr);gap:8px;padding:8px}.closet .rack{display:grid;gap:6px;grid-auto-rows:1fr}
+.piece{--e:#7f88a8;--g:#101528;display:flex;gap:10px;align-items:center;border:2px solid var(--e);background:linear-gradient(90deg,var(--g),#05060f 75%);padding:0 8px 0 0;position:relative;min-width:0;animation:hang .25s steps(3) backwards;animation-delay:calc(var(--i)*45ms)}@keyframes hang{from{opacity:0;transform:translateX(-14px)}}
+.piece canvas{width:88px;height:88px;flex:none}.piece>div{min-width:0}.piece small,.piece b,.piece .fit,.piece em{display:block}.piece small{font-size:13px;color:var(--e);text-transform:capitalize}.piece b{font-size:17px;font-weight:600;color:#eef1ff}.piece em{font-style:normal;font-size:14px;color:#ffe07a}.fit{font-size:14px;color:#c4cae6;white-space:nowrap}.fit i{font-style:normal;font-size:12px;letter-spacing:-.5px}.fit .low{color:#ff5555}.fit .mid{color:#ffff55}.fit .ok{color:#55ff55}.fit .top{color:#ff77ff}.fit .no{color:#4a5488}
+.s-head{--e:#ff8a5c;--g:#3d1408}.s-neck{--e:#5fd98a;--g:#08301a}.s-cloak{--e:#c987f5;--g:#2d0c45}.s-body{--e:#5cc8d8;--g:#07303a}.s-arms{--e:#8fd05a;--g:#18300a}.s-hands{--e:#f08ac8;--g:#400c30}.s-finger{--e:#7ab8ff;--g:#0a2348}.s-shield{--e:#8f9bff;--g:#11175a}.s-waist{--e:#ff7f7f;--g:#400a0a}.s-legs{--e:#6fa8ff;--g:#0a1f50}.s-feet{--e:#d9a05a;--g:#382206}.s-light{--e:#ffc95c;--g:#402c04}
+.piece.r1{--e:#55ff55;--g:#06300f}.r1 b{color:#8dff9b}.piece.r2{--e:#55ffff;--g:#04363f}.r2 b{color:#8df6ff}.piece.r3{--e:#ff55ff;--g:#4a0650}.r3 b{color:#ff9dff}.piece.rx{--g:#05060f;border-style:dashed;--e:#4a5488}.rx b,.rx small{color:#8f9bc8;font-weight:400}
+.r3::after,.r2::after{content:'';position:absolute;inset:-2px;border:2px solid #ffff55;pointer-events:none;animation:glint 1.6s steps(6) infinite alternate}.r2::after{border-color:#fff}@keyframes glint{from{opacity:0}to{opacity:.95}}
+.mirror{text-align:center;border:2px solid #ffff55;background:radial-gradient(ellipse at 50% 28%,#3a1458,#05060f 70%);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px;min-width:0}.mirror .name{font-size:24px;font-weight:700}.who{font-size:14px;color:#c4cae6}#log .mirror .face{width:248px;aspect-ratio:4/3;max-width:100%}#log .mirror .arm{width:270px;height:auto;max-width:100%}.mirror .weapon{font-size:16px;font-weight:600}
+.mirror dl{margin:6px 0 2px;width:100%;display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.mirror dl div{grid-column:span 2;border:1px solid currentColor;background:#000;padding:2px}.mirror dl div:nth-child(n+4){grid-column:span 3}.mirror dt{font-size:12px;color:#c4cae6}.mirror dd{margin:0;font-size:18px;font-weight:700}.kC{color:#55ffff}.kG{color:#55ff55}.kY{color:#ffff55}.kR{color:#ff7777}.kB{color:#8f9bff}.sum{font-size:14px;color:#ff9dff}
+.closet footer{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;border-top:4px double #55ffff;padding:5px 8px;font-size:16px}.closet footer button{min-height:32px;font-size:15px;padding:0 12px}
+.closet.old *,.closet.old *::after{animation:none!important}
+@container (max-width:860px){.closet .body{grid-template-columns:1fr 1fr}.mirror{grid-column:1/-1;grid-row:1}.piece canvas{width:66px;height:66px}.closet h2{font-size:19px;letter-spacing:1px}}@container (max-width:560px){.closet .body{grid-template-columns:1fr}.closet header i{display:none}.closet h2{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.closet *,.closet *::after{animation:none!important}}
 #log .you{color:#8f9bd0}#log canvas{margin:8px 0;max-width:100%;border:3px solid var(--acc)}
 #cmdbar{grid-area:cmd;position:relative;z-index:2;background:#0d1118;padding:5px 16px 8px;border-top:2px solid var(--acc)}#cmdbar button{min-height:30px;font-size:14px;padding:0 9px}#cmd{min-height:36px}
 /* one slim row: the keys 1 to 9 always show, what has no key may fall off */#acts{display:flex;flex-wrap:wrap;gap:5px;height:38px;overflow:hidden;padding:3px}#acts.two{height:73px}#acts button{flex:none}
@@ -142,6 +159,7 @@ canvas.glow{image-rendering:auto}#cover canvas{height:clamp(200px,min(31vw,36vh)
 <script src="quests.js"></script>
 <script src="shop.js"></script>
 <script src="weapons.js"></script>
+<script src="gear.js"></script>
 <script src="unliving.js"></script>
 <script src="art.js"></script>
 <script src="book.js"></script>
@@ -289,7 +307,29 @@ function print(s) {
   if (!d.childNodes.length) d.textContent = '\u00a0'; log.append(d); while (log.childNodes.length > 500) log.firstChild.remove(); if (end) log.scrollTop = log.scrollHeight;
 }
 const SAY = { face: o => 'Portrait of ' + o.name, death: () => 'A skull: you were slain', banner: o => [o.sub, o.s].join(' '), scream: () => 'Banshee Scream', weapon: o => `Your weapon, the ${o.name}`, scene: () => 'The lake' };
-function picture(o) { if (o.t === 'scene' || o.t === 'prayer') return; if (o.t === 'scream') return scream(); const end = log.scrollHeight - log.scrollTop - log.clientHeight < 60, c = show(o, canvas()); c.style.width = ({ face: 320, weapon: 640 }[o.t] || 480) + 'px'; c.style.aspectRatio = o.t === 'face' ? '4 / 3' : c.width + ' / ' + c.height; c.setAttribute('role', 'img'); c.setAttribute('aria-label', SAY[o.t](o)); log.append(c); if (end) log.scrollTop = log.scrollHeight; }
+function picture(o) { if (o.t === 'scene' || o.t === 'prayer') return; if (o.t === 'scream') return scream(); if (o.t === 'gear') return wardrobe(o); const end = log.scrollHeight - log.scrollTop - log.clientHeight < 60, c = show(o, canvas()); c.style.width = ({ face: 320, weapon: 640 }[o.t] || 480) + 'px'; c.style.aspectRatio = o.t === 'face' ? '4 / 3' : c.width + ' / ' + c.height; c.setAttribute('role', 'img'); c.setAttribute('aria-label', SAY[o.t](o)); log.append(c); if (end) log.scrollTop = log.scrollHeight; }
+
+/* ---------- what you wear, as one big screen ---------- */
+const STARS = ['common', '\u2605 fine', '\u2605\u2605 rare', '\u2605\u2605\u2605 epic']; let closet = null;
+function wardrobe(o) {
+  if (closet) { closet.el.classList.add('old'); for (const c of closet.el.querySelectorAll('canvas')) lively.delete(c); }
+  const E = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.append(typeof text === 'string' ? text : coloured(text[0])); return e; }, el = E('section', 'closet'), live = [], N = x => x.toLocaleString('en-US');
+  el.setAttribute('aria-label', 'What is worn');
+  const head = E('header'); head.append(E('i', '', '\u2591\u2592\u2593\u2588'), E('h2', '', o.own ? 'Dressed to be remembered' : 'Dressed to be feared'), E('i', '', '\u2588\u2593\u2592\u2591')); el.append(head);
+  const col = [E('div', 'rack'), E('div', 'rack')], mid = E('div', 'mirror');
+  LAKES_GEAR.ORDER.forEach((s, i) => {
+    const it = o.eq[s], d = E('div', `piece s-${s} r${it ? it.r : 'x'}`), c = canvas(), t = E('div'); d.style.setProperty('--i', i); c.setAttribute('aria-hidden', 'true'); const order = { t: 'piece', s, n: it?.n, r: it?.r || 0 }; paint(order, c, 44, 44); if (it?.r) live.push([order, c]);
+    t.append(E('small', '', it ? `${s} \u00b7 ${STARS[it.r]}` : s), E('b', '', it ? it.n.replace(/^an? /, '') : 'nothing at all'));
+    if (it) { const m = E('span', 'fit'), n = Math.max(1, Math.min(10, Math.round(it.fit * 10))); m.append(E('i', it.fit < .6 ? 'low' : it.fit < .9 ? 'mid' : it.fit < 1.1 ? 'ok' : 'top', '\u2588'.repeat(n)), E('i', 'no', '\u2591'.repeat(10 - n)), ` level ${N(it.l)}`); t.append(m); if (it.plus.length) t.append(E('em', '', it.plus.join(', '))); }
+    d.append(c, t); col[i % 2].append(d);
+  });
+  const face = canvas(), arm = canvas(); face.className = 'face'; arm.className = 'arm'; show({ t: 'face', name: o.face, area: o.area }, face); show(o.arm, arm, 160, 64); const nums = E('dl'); for (const [k, v, c] of [['Protection', o.ward + '%', 'C'], ['Dodge', o.dodge + '%', 'G'], ['Critical', o.crit + '%', 'Y'], ['Health', N(o.hp), 'R'], ['Mana', N(o.mana), 'B']]) { const w = E('div', 'k' + c); w.append(E('dt', '', k), E('dd', '', v)); nums.append(w); }
+  mid.append(E('div', 'name', [o.name]), E('div', 'who', o.who), face, arm, E('div', 'weapon', [o.armName]), E('div', 'who', o.rank ? `rank ${o.rank}` : 'asleep'), nums, E('div', 'sum', o.sum.join(', ')));
+  const body = E('div', 'body'); body.append(col[0], mid, col[1]); el.append(body);
+  if (o.own) { const f = E('footer'); f.append(coloured(game.gearTip(o).replace(/: \{W.*/, '.{x'))); const b = (t, c, go) => { const x = E('button', go ? 'go' : '', t); x.type = 'button'; x.dataset.c = c; f.append(x); }; if (o.better) b('Wear the best', 'wear all', true); if (o.trader) b("Victoria's shop", 'shop', !o.better && !!o.old); if (o.meld) b('Meld', 'meld'); el.append(f); }
+  log.append(el); closet = { el, live, t0: performance.now() }; const top = () => { log.scrollTop = el.offsetHeight > log.clientHeight ? log.scrollTop + el.getBoundingClientRect().top - log.getBoundingClientRect().top - 4 : log.scrollHeight; }; top(); setTimeout(top);
+}
+setInterval(() => { if (!closet?.live.length || document.hidden || calm.matches || slow > 2.5 || !closet.el.isConnected) return; const r = closet.el.getBoundingClientRect(), v = log.getBoundingClientRect(); if (r.bottom < v.top || r.top > v.bottom || !r.width) return; const f = (performance.now() - closet.t0) / 1000; for (const [o, c] of closet.live) paint(Object.assign(o, { f }), c, 44, 44); }, 180);
 
 /* ---------- Victoria's voice: Claude when it is there, her own lines when not ---------- */
 let sample = null, ttsOn = false, tts = null, ask = null, warm = false, rest = 0, big = 0;
@@ -343,7 +383,7 @@ function reborn() { if (me.name === turn && !me.sex) game.rebirth(me, 'unliving'
 function play(data) {
   newest();
   $('start').hidden = true; $('game').hidden = false; log.textContent = ''; $('warn').textContent = '';
-  me = game.enter(data, (s, k) => { if (k === 'text') print(s); else if (k === 'art') picture(s); }); meetVictoria(me); me.hits = []; own = ''; reborn(); me.onQuit = close; me.buttons = true; /* choices are buttons here, so the text need not list them */ game.save(me); clock = setInterval(() => { game.tick(); draw(); }, 1000); draw(); if (matchMedia('(hover:hover)').matches) $('cmd').focus(); armed = null; hint();
+  me = game.enter(data, (s, k) => { if (k === 'text') print(s); else if (k === 'art') picture(s); }); meetVictoria(me); me.hits = []; own = ''; reborn(); me.onQuit = close; me.buttons = me.panels = true; /* choices are buttons here, so the text need not list them */ game.save(me); clock = setInterval(() => { game.tick(); draw(); }, 1000); draw(); if (matchMedia('(hover:hover)').matches) $('cmd').focus(); armed = null; hint();
 }
 function close() { vigil = null; duel = null; $('duel').hidden = true; $('prayer').hidden = true; log.style.paddingTop = ''; for (const d of document.querySelectorAll('dialog[open]')) d.close(); clearInterval(clock); ask?.abort(); ask = null; tts?.stop?.(); if (me) game.leave(me); me = null; $('game').hidden = true; $('start').hidden = false; chars(); cover(); }
 $('leave').onclick = () => { if (me) { if (me.foe) { print('{YYou cannot leave in the middle of a fight. Try flee.{x'); return; } close(); } };

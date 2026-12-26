@@ -562,6 +562,21 @@ class Game {
     return { n: `${/^[aeiou]/.test(RARE[r][1] + base) ? 'an' : 'a'} ${RARE[r][1]}${base}${a[0] ? ' of ' + a[0] : ''}`, s, l: Math.max(1, l), r, a };
   }
   itemText(i) { return `{${RARE[i.r][0]}${i.n}{x {D(${i.s}, level ${i.l}${(i.a || []).map(a => `, +${RARE[i.r][3]}% ${{ dmg: 'damage', hp: 'health', mana: 'mana', crit: 'critical', ward: 'ward' }[AFFIX[a]]}`).join('')}){x`; }
+  /* everything about what q wears, for the picture and for the text */
+  gearOf(q, own) {
+    const st = this.stats(q), sum = {}, eq = {}, word = { dmg: 'damage', hp: 'health', mana: 'mana', crit: 'critical', ward: 'ward' };
+    for (const s of ARMOUR) { const i = q.eq[s]; if (!i) continue; const by = RARE[i.r][3]; for (const a of i.a || []) sum[word[AFFIX[a]]] = (sum[word[AFFIX[a]]] || 0) + by; eq[s] = { n: i.n, l: i.l, r: i.r, plus: (i.a || []).map(a => `+${by}% ${word[AFFIX[a]]}`), fit: this.itemPower(i) / q.level }; }
+    const o = { t: 'gear', name: this.shown(q), face: this.faceOf(q), area: W.rooms[q.room].area, who: `level ${num(q.level)} ${breed(q)} ${calling(q)}`, arm: this.armArt(q), armName: this.chaosName(q), rank: q.chaos ? q.chaos.rank : 0, eq, sum: Object.keys(sum).map(k => `+${sum[k]}% ${k}`), ward: Math.round(st.ward), dodge: Math.round(st.dodge), crit: Math.round(st.crit), hp: Math.round(st.hp), mana: Math.round(st.mana), own: !!own };
+    if (own) { o.weak = this.weakest(q)[0]; o.better = new Set(q.inv.filter(i => i.l <= q.level + 5 && this.better(q, i)).map(i => i.s)).size; o.old = this.worn(q).length; o.gold = q.gold; o.price = F.gearCost(q.level); o.trader = !!q.vic.on; o.meld = this.canMeld(q); }
+    return o;
+  }
+  wardrobe(p, q = p) {
+    const o = this.gearOf(q, q === p); this.art(p, o); if (p.panels && p.opt.art !== false) return; /* the browser builds a whole screen of it */
+    const rule = c => shade(c.repeat(74), 'RYGCBM'), bar = f => { const n = Math.max(1, Math.min(8, Math.round(f * 8))); return `{${f < .6 ? 'R' : f < .9 ? 'Y' : f < 1.1 ? 'G' : 'M'}${'\u2588'.repeat(n)}{D${'\u2591'.repeat(8 - n)}`; };
+    const row = s => { const i = o.eq[s], t = `  {${i ? 'c' : 'D'}${s.padEnd(7)}`; if (!i) return `${t}{Dnothing at all`; return `${t}${shade(i.n, ['w', 'gG', 'cCW', '6521'][i.r])}${' '.repeat(Math.max(1, 47 - i.n.length))}${bar(i.fit)} {${['w', 'G', 'C', 'M'][i.r]}${num(i.l)}{x`; };
+    this.tell(p, [rule('\u2580'), `  ${o.name}{x, ${o.who}`, `  {WIn your hands{x  ${o.armName}{x {D(${o.rank ? 'rank ' + o.rank : 'asleep'}){x`.replace('your', q === p ? 'your' : 'their'), rule('\u2500'), ...ARMOUR.map(row), rule('\u2500'), `  {CProtection{x ${o.ward}%   {CDodge{x ${o.dodge}%   {CCritical{x ${o.crit}%   {CHealth{x ${num(o.hp)}   {CMana{x ${num(o.mana)}`, ...(o.sum.length ? [`  {MFrom your finery:{x ${o.sum.join(', ')}`.replace('your', q === p ? 'your' : 'their')] : []), ...(o.own ? ['  ' + this.gearTip(o)] : []), rule('\u2584') + '{x'].join('\n'));
+  }
+  gearTip(o) { return o.better ? `{GYou carry something better for ${o.better} of these: {Wwear all{x` : o.old && o.trader ? `{YYour weakest piece is your ${SLOTS[o.weak][0]}. Victoria can help: {Wshop{x` : '{GNothing here needs replacing. Look at you.{x'; }
   score(i) { return this.itemPower(i) * (1 + (i.a || []).length * RARE[i.r][3] / 60); }
   better(p, i) { return !p.eq[i.s] || this.score(i) > this.score(p.eq[i.s]); }
   give(p, i) {
@@ -712,8 +727,8 @@ const meldCost = r => 1 + Math.floor(r / 10), meldCap = L => Math.min(100, Math.
 const SPOTS = { town: W.start, plaza: W.start, home: W.start, mirrormere: W.start }; for (const [k, t] of [['temple', 'temple'], ['shop', 'shop'], ['forge', 'forge'], ['tavern', 'tavern'], ['hall', 'quest'], ['battlefield', 'arena'], ['arena', 'arena'], ['dock', 'dock']]) SPOTS[k] = Object.keys(W.rooms).find(i => W.rooms[i].area === 'mirrormere' && W.rooms[i].tag === t); Object.assign(SPOTS, { netmenders: 'mirrormere:2', lanterns: 'mirrormere:5', pebbles: 'mirrormere:10', boathouse: 'mirrormere:11' });
 const CMD = {
   look(g, p, a) {
-    if (!a) return g.look(p); const m = g.target(p, a); if (m) return CMD.consider(g, p, a);
-    const q = mate(g, a); if (q && q.room === p.room) return g.tell(p, `${g.shown(q)} is a level ${q.level} ${breed(q)} ${calling(q)}.\n` + Object.keys(q.eq).map(s => `  {D${s.padEnd(8)}{x ${g.itemText(q.eq[s])}`).join('\n'));
+    if (!a) return g.look(p); if (/^(self|me|myself)$/i.test(a) || a.toLowerCase() === p.name.toLowerCase()) return g.wardrobe(p); const m = g.target(p, a); if (m) return CMD.consider(g, p, a);
+    const q = mate(g, a); if (q && q.room === p.room) return g.wardrobe(p, q);
     g.look(p);
   },
   kill(g, p, a) {
@@ -739,7 +754,7 @@ const CMD = {
     g.tell(p, [`{C${g.shown(p)}{x, level ${num(p.level)} ${breed(p)} ${calling(p)}${p.mastery ? ' (master)' : ''}`, v('Health', `${num(p.hp)} of ${num(s.hp)}`), v('Mana', `${num(p.mana)} of ${num(s.mana)}`), v('Next level', Math.floor(p.xp) + '%'), v('Blow', `about ${num(s.swing)}, up to ${1 + s.extra.length} a round`), v('Hardest blow', p.top ? `${num(p.top)}, ${paintHit(DAMAGE[tierOf(p.top)][1].replace(/^.*\|(.*)\|.*$/, '$1'), tierOf(p.top))}{x` : 'none yet'), v('Critical', Math.round(s.crit) + '%'), v('Protection', `${Math.round(s.ward)}%, dodge ${Math.round(s.dodge)}%`), v('Gold', num(p.gold)), v('Beads', Object.keys(S.BEADS).filter(k => p.beads[k]).map(k => `${k} ${p.beads[k]}`).join(', ') || 'none yet. Victoria sells them: shop'), v('Quest points', `${num(p.qp)}, from ${p.questsDone} quests`), v('Kills', `${num(p.kills)}, deaths ${p.deaths}`), v('Battlefield', `streak ${p.streak}, best ${p.best}`), v('Conquered', `${Object.keys(p.slain).length} of ${W.AREAS.length} lakes`), v('Weapon', `${g.chaosName(p)}{x${p.chaos ? `, rank ${p.chaos.rank}` : ''}`), p.comp ? v('Companion', `${COMPANIONS[p.comp.k][0]}, ${p.comp.n} fights left`) : ''].filter(Boolean).join('\n'));
   },
   inventory(g, p) { g.tell(p, `{CYou carry{x {Y${num(p.gold)} gold{x, ${p.potions} healing potion${p.potions === 1 ? '' : 's'}\n` + (p.inv.length ? p.inv.map(i => `  ${g.itemText(i)}${g.better(p, i) ? ' {G(better){x' : ''}`).join('\n') : '  nothing else')); },
-  equipment(g, p) { g.tell(p, `{CYou are holding{x\n  ${g.chaosName(p)} {D(${p.chaos ? `rank ${p.chaos.rank}` : 'asleep'}){x\n{CYou are wearing{x\n` + Object.keys(SLOTS).map(s => `  {D${s.padEnd(8)}{x ${p.eq[s] ? g.itemText(p.eq[s]) : '{Dnothing{x'}`).join('\n')); },
+  equipment(g, p) { g.wardrobe(p); },
   wear(g, p, a) {
     if (/^(chaos|weapon|staff|sword|greatsword|daggers?|hammer|warhammer|grimoire|trident)$/i.test(a)) return g.tell(p, `You already hold ${g.chaosName(p)}{x. It purrs.`);
     let l; if (!a || a === 'all' || a === 'best') { l = []; for (const s in SLOTS) { const b = p.inv.filter(i => i.s === s && i.l <= p.level + 5).sort((x, y) => g.score(y) - g.score(x))[0]; if (b && g.better(p, b)) l.push(b); } if (!l.length) return g.tell(p, 'You are already wearing the best you have.'); }

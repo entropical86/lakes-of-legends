@@ -1,6 +1,6 @@
 /* 16-colour ANSI art, drawn in code. A picture is {w, h, px}: px holds one colour (0 to 15) per dot,
    and two dots stacked make one text cell, so an 80 x 48 picture is 80 columns by 24 rows.
-   Pictures are asked for by a small order: {t:'scene'|'face'|'logo'|'death'|'banner'|'weapon', ...}. */
+   Pictures are asked for by a small order: {t:'scene'|'face'|'logo'|'death'|'banner'|'weapon'|'gear'|'piece', ...}. */
 (function (root) {
 'use strict';
 const PAL = ['#000000', '#0000aa', '#00aa00', '#00aaaa', '#aa0000', '#aa00aa', '#aa5500', '#aaaaaa', '#555555', '#5555ff', '#55ff55', '#55ffff', '#ff5555', '#ff55ff', '#ffff55', '#ffffff'];
@@ -265,10 +265,10 @@ function prayer(o, w = 80, h = 48) {
   if (o.rise > 0 && o.rise < .16) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (BAY[(y & 3) * 4 + (x & 3)] > o.rise * 6.5) p.set(x, y, 15);
   return p;
 }
-const ARMS = typeof module !== 'undefined' && module.exports ? require('./weapons.js') : root.LAKES_ARMS;
+const ARMS = typeof module !== 'undefined' && module.exports ? require('./weapons.js') : root.LAKES_ARMS, GEAR = typeof module !== 'undefined' && module.exports ? require('./gear.js') : root.LAKES_GEAR;
 const weapon = (o, w = 160, h = 64) => ARMS.draw(o, w, Math.min(h, Math.round(w * .4)), { Pic, R, BAY, clear, cl, seeded });
 function draw(o, w, h) {
-  switch (o.t) { case 'scene': return scene(o.id, w, h, o.seed || 0); case 'face': return face(o.name, o.area); case 'logo': return logo(w, h); case 'death': return death(); case 'scream': return banner('BANSHEE', R.dusk, 'SCREAM'); case 'prayer': return prayer(o, w, h); case 'weapon': return weapon(o, w, h); case 'banner': return banner(o.s, R[o.ramp] || R.fire, o.sub); } return new Pic(2, 2);
+  switch (o.t) { case 'scene': return scene(o.id, w, h, o.seed || 0); case 'face': return face(o.name, o.area); case 'logo': return logo(w, h); case 'death': return death(); case 'scream': return banner('BANSHEE', R.dusk, 'SCREAM'); case 'prayer': return prayer(o, w, h); case 'weapon': return weapon(o, w, h); case 'gear': return GEAR.sheet(o, w, { Pic, clear, cl, seeded }); case 'piece': return GEAR.icon(o, w, { Pic, clear, cl, seeded }); case 'banner': return banner(o.s, R[o.ramp] || R.fire, o.sub); } return new Pic(2, 2);
 }
 /* for telnet: two dots per character */
 const FG = [30, 34, 32, 36, 31, 35, 33, 37, 90, 94, 92, 96, 91, 95, 93, 97];
