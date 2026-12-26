@@ -128,8 +128,8 @@ ${H('Potions')}
 ${c('quaff')} heals 40% of your health at once, every three rounds at most. They cost ${num(5 + p.level * 2)} gold each at your level, creatures sometimes drop one, and you can carry 20. You have ${p.potions}.
 
 ${H('Others')}
-Victoria heals you by herself when you are hurt, or when you ask: ${c('v heal me')}. She does it with three bolts of light, called Penance. She can only do so much in one fight: ${c('help victoria')}. Clerics, psionicists and lakewardens have healing skills of their own.`);
-add('death', 'Fighting', 'Dying', 'What you lose, what you keep, and why the Forsaken lose nothing.', 'die|dead|killed|respawn|lose|penalty|corpse', ['healing', 'fighting'], () =>
+Victoria heals you by herself when you are hurt, or when you ask: ${c('v heal me')}. She does it with three bolts of light, called Penance. She can only do so much in one fight: ${c('help victoria')}. Clerics, Psionicists and Lakewardens have healing skills of their own.`);
+add('death', 'Fighting', 'Dying', 'What you lose, what you keep, and why the Unliving lose nothing.', 'die|dead|killed|respawn|lose|penalty|corpse', ['healing', 'fighting'], () =>
 `When you die you wake in the Temple of Still Water with 30% of your health.
 
 ${H('You lose')} 25 points from the bar to your next level. You never lose a level.
@@ -137,9 +137,9 @@ ${H('You keep')} everything else: gear, gold, orbs, potions, your quest and your
 
 ${c('rest')} in the temple first, because it heals twice as fast. On the Battlefield you lose nothing at all.
 
-The Forsaken do not die. Death asks them a riddle instead: ${c('help riddle')}.`);
-add('riddle', 'Fighting', 'Death\'s riddle', 'What happens when a Forsaken falls.', 'limbo|riddle of death|undead|undying|redeem|redemption|contemplate|rise|hourglass|deaths riddle', ['forsaken', 'death', 'victoria', 'jack'], () =>
-`One of the Forsaken cannot die. When you fall, everything goes dark, and Death looks up from her clipboard.
+The Unliving do not die. Death asks them a riddle instead: ${c('help riddle')}.`);
+add('riddle', 'Fighting', 'Death\'s riddle', 'What happens when an Unliving falls.', 'limbo|riddle of death|undead|undying|redeem|redemption|contemplate|rise|hourglass|deaths riddle', ['unliving', 'death', 'victoria', 'jack'], () =>
+`One of the Unliving cannot die. When you fall, everything goes dark, and Death looks up from her clipboard.
 
   1. She asks you a riddle. Type the answer. You may try as often as you like, and a wrong answer costs nothing.
   2. Stuck? Say ${c('Victoria, help me please')} or ${c('Jack, help me please')}. Both keep helping until you have it.
@@ -176,14 +176,14 @@ Your streak is ${p.streak}, your best is ${p.best}.`);
 add('classes', 'Your character', 'Classes', 'The six classes and what they are good at.', 'class|profession|job', ['level100', 'skills', 'races'], () =>
 `${Object.keys(CLASSES).map(k => `{Y${cap(k).padEnd(12)}{x ${CLASSES[k].blurb}`).join('\n')}
 
-Each class has ten skills (the psionicist has thirteen, four of which hit everybody at once) and its own weapon of Eternal Chaos. Read more with ${Object.keys(CLASSES).map(k => c('help ' + k)).join(', ')}.
+Each class has ten skills (the Psionicist has thirteen, four of which hit everybody at once) and its own weapon of Eternal Chaos. Read more with ${Object.keys(CLASSES).map(k => c('help ' + k)).join(', ')}.
 At level 100 you can add a second class: ${c('help level100')}.`);
 add('races', 'Your character', 'Races', 'The seven races and their gifts.', 'race|species|gender|sex|male|female|man|woman|reborn|change race', ['classes', 'stats'], () =>
 `${Object.keys(RACES).map(k => `{Y${cap(k).padEnd(10)}{x ${RACES[k].blurb}`).join('\n')}
 
 Every race has men and women. The difference is only in the portrait.
 
-You can become somebody else at any quiet moment, for free, and keep all you earned: ${c('reborn forsaken male')}, or ${c('reborn elf female')}. The exact numbers are on each page, such as ${c('help troll')}.`);
+You can become somebody else at any quiet moment, for free, and keep all you earned: ${c('reborn unliving male')}, or ${c('reborn elf female')}. The exact numbers are on each page, such as ${c('help troll')}.`);
 add('levels', 'Your character', 'Levels and experience', 'What gives experience, and what stops it.', 'level|xp|exp|experience|leveling|levelling|gain|stuck', ['roadmap', 'quests', 'ranks', 'level100'], p =>
 `The green bar shows how far you are to your next level. A full bar is always one level.
 
@@ -201,7 +201,7 @@ ${H('choose single')}
 You master your own class: 20% more damage and 15% more health, for ever. Simple and strong.
 
 ${H('choose dual <class>')}
-You learn every skill of a second class, up to your level. Your health, mana and damage become the average of both. More to do in a fight, and you can fill gaps: a mage with a cleric's healing, for example.`);
+You learn every skill of a second class, up to your level. Your health, mana and damage become the average of both. More to do in a fight, and you can fill gaps: a Mage with a Cleric's healing, for example.`);
 add('stats', 'Your character', 'Your numbers', 'What the lines of the score mean.', 'score|statistics|attributes|protection|armour class|ac|ward|blow|might|vigour', ['gear', 'questpoints', 'chaos'], () =>
 `Type ${c('score')} to see them.
 
@@ -237,7 +237,7 @@ ${H('Where orbs come from')}
 ${table([['a finished quest', '2'], ['a lake boss', '3'], ['a new rank', '5'], ['any other creature', '1, once in 20 kills'], ['quest points', '1 for 8 points: quest buy orb'], ['Victoria', num(S.PRICE.orb(p.level)) + ' gold: buy crimson orb']], [22, 0])}
 
 ${H('The six weapons')}
-${table(Object.keys(CLASSES).map(k => [k, 'the ' + api.ARMS.ARMS[k].name]), [13, 0])}
+${table(Object.keys(CLASSES).map(k => [cap(k), 'the ' + api.ARMS.ARMS[k].name]), [13, 0])}
 With two classes you keep the weapon of your first.
 ${p.chaos ? `\n{YYours is rank ${p.chaos.rank}.${p.chaos.rank < 100 ? ` The next meld costs ${meldCost(p.chaos.rank)} of one colour.` : ''}{x` : ''}`);
 add('gear', 'Gear and magic', 'Armour and items', 'Finding, wearing and comparing gear.', 'equipment|item|items|armour|armor|loot|wear|inventory|slots|rare|epic|fine|affix|drop|pack', ['shop', 'chaos', 'stats'], () =>
@@ -320,15 +320,15 @@ ${table([['orb', '8 points', 'a random orb of chaos'], ['might', `${20 + p.might
 Might and vigour cost 3 more each time, and stop at 30%.
 
 ${H('You earn them from')} quests (10 or more), gladiators (4 to 10) and ranks (40).`);
-add('victoria', 'Quests and allies', 'Victoria', 'What she does, and how to talk to her.', 'vic|companion victoria|cleric companion|chat with victoria|quiet', ['jack', 'companions', 'healing'], p =>
-`The Queen of the Banshees, and a cleric with a long past and an opinion about everything. She drowned once, and came back with a crown. She travels with you for free, and never leaves unless you ask.
+add('victoria', 'Quests and allies', 'Victoria', 'What she does, and how to talk to her.', 'vic|banshee queen|wailing queen|banshee|psychic scream|banshee scream|penance|companion victoria|cleric companion|chat with victoria|quiet', ['jack', 'companions', 'healing'], p =>
+`The Wailing Queen, and a cleric with a long past and an opinion about everything. She drowned once, and came back with a crown. She travels with you for free, and never leaves unless you ask.
 
 Her blessing is always on you: 10% more damage and some protection. It never wears off. She can also teleport you anywhere: ${c('help astral')}. And she is a merchant, with a shop in her handbag: type ${c('shop')}, or see ${c('help shop')}.
 
 ${H('In a fight')}
 ${list(['She wails now and then, for half a blow, and one wail in five makes your foe hit 15% less hard for a moment.', 'She heals with Penance: three bolts of holy light, one after the other.', 'Below 60% health she heals you a little, by herself, every few rounds.', 'Below 28% she gives you a big heal, by herself.', 'All of that comes out of her grace, the bar in her panel. A small heal takes 10 of the 100, a big one 35, and one you ask for 20.', 'When her grace is used up she cannot heal until the fight is over. It comes back in about two and a half minutes, and in one when you rest.', 'She stays out of duels and gladiator fights.'])}
 
-${H('Psychic Scream')}
+${H('Banshee Scream')}
 When you are below 25% health and she has no healing left, or it is not ready yet, she screams. Everything in the room flees to the places next door, for ${api.UNDEAD.AWAY} seconds. Then it comes back, and it is not happy. Use the time: ${c('quaff')}, or walk away. Her voice needs ${api.UNDEAD.REST} seconds before she can do it again. You can also ask her: ${c('v scream')}.
 
 ${H('Talking')}
@@ -415,10 +415,10 @@ ${table([['art off', `hide the pictures (now ${p.opt.art === false ? 'off' : 'on
 const extra = {};
 const put = (id, title, see, body) => { const k = id.toLowerCase(); if (!Object.hasOwn(extra, k)) extra[k] = { id: k, title, see, body }; };
 const pc = x => x === 1 ? 'average' : `${x > 1 ? '+' : ''}${Math.round((x - 1) * 100)}%`;
-for (const k in RACES) { const r = RACES[k]; put(k, cap(k), k === 'forsaken' ? ['riddle', 'races', 'classes'] : ['races', 'classes'], () => `${r.blurb}\n\n${table([['Health', pc(r.hp)], ['Damage', pc(r.dmg)], ['Mana', pc(r.mana)], ...(r.crit ? [['Critical', `+${r.crit} points`]] : []), ...(r.regen ? [['Healing', `${r.regen} times as fast outside fights`]] : []), ...(r.gold ? [['Gold', pc(r.gold)]] : []), ...(r.xp ? [['Experience', pc(r.xp)]] : [])], [13, 0])}`); }
+for (const k in RACES) { const r = RACES[k]; put(k, cap(k), k === 'unliving' ? ['riddle', 'races', 'classes'] : ['races', 'classes'], () => `${r.blurb}\n\n${table([['Health', pc(r.hp)], ['Damage', pc(r.dmg)], ['Mana', pc(r.mana)], ...(r.crit ? [['Critical', `+${r.crit} points`]] : []), ...(r.regen ? [['Healing', `${r.regen} times as fast outside fights`]] : []), ...(r.gold ? [['Gold', pc(r.gold)]] : []), ...(r.xp ? [['Experience', pc(r.xp)]] : [])], [13, 0])}`); }
 for (const k in CLASSES) { const q = CLASSES[k]; put(k, cap(k), ['classes', 'skills', 'level100'], p => `${q.blurb}\n\n${table([['Health', pc(q.hp)], ['Damage', pc(q.dmg)], ['Mana', pc(q.mana)], ...(q.crit ? [['Critical', `+${q.crit} points`]] : []), ['Weapon', 'the ' + api.ARMS.ARMS[k].name]], [15, 0])}\n\n${H('Skills')}\n${q.skills.map(s => `  {Y${String(s[1]).padEnd(5)}{x${s[0].padEnd(21)}${KIND[s[2]](s)}`).join('\n')}\n\nEach one has its own page: ${c('help ' + q.skills[0][0])}.`); }
 const who = {}; for (const k in CLASSES) for (const s of CLASSES[k].skills) (who[s[0]] = who[s[0]] || []).push([k, s]);
-for (const n in who) { const s = who[n][0][1], b = who[n]; put(n, cap(n), ['skills', ...b.slice(0, 2).map(x => x[0])], () => `${b.length === 1 ? `Learned by the ${b[0][0]} at level ${s[1]}. ${KIND[s[2]](s)}` : b.map(([k, t]) => `Learned by the ${k} at level ${t[1]}. ${KIND[t[2]](t)}`).join('\n')}${s[2] === 'swing' ? '\n\nYou do not have to type anything.' : `\n\n${table([['Mana', `${s[3]}% of your full mana`], ['Ready again', `after ${s[5]} round${s[5] === 1 ? '' : 's'}, ${s[5] * 2} seconds`]], [14, 0])}\n\nType ${c(n)}${n.includes(' ') ? `, or just ${c(initials(n))}` : ''}${['heal', 'buff'].includes(s[2]) ? '' : `. To start a fight with it: ${c(n + ' rat')}`}.`}`); }
+for (const n in who) { const s = who[n][0][1], b = who[n]; put(n, cap(n), ['skills', ...b.slice(0, 2).map(x => x[0])], () => `${b.length === 1 ? `Learned by the ${cap(b[0][0])} at level ${s[1]}. ${KIND[s[2]](s)}` : b.map(([k, t]) => `Learned by the ${cap(k)} at level ${t[1]}. ${KIND[t[2]](t)}`).join('\n')}${s[2] === 'swing' ? '\n\nYou do not have to type anything.' : `\n\n${table([['Mana', `${s[3]}% of your full mana`], ['Ready again', `after ${s[5]} round${s[5] === 1 ? '' : 's'}, ${s[5] * 2} seconds`]], [14, 0])}\n\nType ${c(n)}${n.includes(' ') ? `, or just ${c(initials(n))}` : ''}${['heal', 'buff'].includes(s[2]) ? '' : `. To start a fight with it: ${c(n + ' rat')}`}.`}`); }
 for (const a of W.AREAS) {
   const lv = i => Math.round(a.lo + (a.hi - a.lo) * i / 4), page = p => `${a.intro}\n\n${table([['Levels', `${a.lo} to ${a.hi}`], ['Opens at', `level ${Math.max(1, a.lo - 5)}`], ['Get there', `astral ${a.id}, or the ferry: travel ${a.id}`], ['Places', `${a.rooms.length}, from landing to lair`]], [12, 0])}\n\n${H('Creatures, from landing to lair')}\n${a.mobs.map((m, i) => `  ${m[0].padEnd(30)}about ${String(lv(i)).padEnd(6)}${[m[2].includes('a') ? 'attacks first' : '', m[2].includes('c') ? 'casts spells' : ''].filter(Boolean).join(', ')}`).join('\n')}\n\n${H('Master')}\n  ${a.boss[0]}, level ${a.hi}. Drops: ${a.boss[2]}.${p.slain[a.id] ? ` {GDefeated ${p.slain[a.id]} time${p.slain[a.id] > 1 ? 's' : ''}.{x` : ''}`;
   put(a.id, a.name, ['lakes', 'bosses'], page); put(a.name, a.name, ['lakes', 'bosses'], page); put(a.name.replace(/^The /, ''), a.name, ['lakes', 'bosses'], page);
@@ -432,7 +432,7 @@ const byId = {}; for (const t of T) byId[t.id] = t;
 const norm = s => String(s).toLowerCase().replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ').trim();
 const command = s => Object.hasOwn(COMMANDS, s) ? s : Object.hasOwn(SHORT, s) && Object.hasOwn(COMMANDS, SHORT[s]) ? SHORT[s] : null;
 function find(q, p) {
-  q = norm(q).replace(/^(the|an?|about) /, ''); if (!q) return null;
+  q = norm(q).replace(/^(the|an?|about) /, ''); if (!q) return null; q = api.raceOf(q) || q; /* old names of races too */
   if (Object.hasOwn(byId, q)) return byId[q]; if (Object.hasOwn(extra, q)) return extra[q];
   const t = T.find(t => t.words.includes(q)); if (t) return t;
   const cm = command(q); if (cm) return byId[COMMANDS[cm][2]];

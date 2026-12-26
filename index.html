@@ -142,7 +142,7 @@ canvas.glow{image-rendering:auto}#cover canvas{height:clamp(200px,min(31vw,36vh)
 <script src="quests.js"></script>
 <script src="shop.js"></script>
 <script src="weapons.js"></script>
-<script src="forsaken.js"></script>
+<script src="unliving.js"></script>
 <script src="art.js"></script>
 <script src="glow.js"></script>
 <script src="help.js"></script>
@@ -244,12 +244,12 @@ if (disk) {
 
 /* ---------- start screen ---------- */
 let race = 'human', cls = 'warrior', sex = 'm', sure = '';
-const picks = (el, set, get, put, who) => { const draw = () => { el.innerHTML = Object.keys(set).map(k => `<button class="pick" data-k="${k}" aria-pressed="${k === get()}"><canvas></canvas><span><b>${k}</b><span>${set[k].blurb}</span></span></button>`).join(''); for (const b of el.children) show({ t: 'face', name: who(b.dataset.k), area: el.id === 'races' ? 'mirrormere' : 'starlake' }, b.firstChild); }; draw(); el.onclick = e => { const b = e.target.closest('button'); if (b) { put(b.dataset.k); draw(); el.querySelector('[aria-pressed=true]').focus(); } }; return draw; };
+const picks = (el, set, get, put, who) => { const draw = () => { el.innerHTML = Object.keys(set).map(k => `<button class="pick" data-k="${k}" aria-pressed="${k === get()}"><canvas></canvas><span><b>${k[0].toUpperCase() + k.slice(1)}</b><span>${set[k].blurb}</span></span></button>`).join(''); for (const b of el.children) show({ t: 'face', name: who(b.dataset.k), area: el.id === 'races' ? 'mirrormere' : 'starlake' }, b.firstChild); }; draw(); el.onclick = e => { const b = e.target.closest('button'); if (b) { put(b.dataset.k); draw(); el.querySelector('[aria-pressed=true]').focus(); } }; return draw; };
 const again = picks($('classes'), L.CLASSES, () => cls, k => cls = k, k => `you:${race}:${k}:${sex}`), kin = picks($('races'), L.RACES, () => race, k => { race = k; again(); }, k => `you:${k}::${sex}`);
 $('sexes').onclick = e => { const b = e.target.closest('button'); if (!b) return; sex = b.dataset.s; for (const x of $('sexes').children) x.setAttribute('aria-pressed', x === b); kin(); again(); };
-function chars() {
+function chars() { for (const e of Object.values(store)) L.renew(e.data);
   const l = Object.keys(store).filter(k => store[k].data).sort((a, b) => store[b].stamp - store[a].stamp); $('saved').hidden = !l.length;
-  $('chars').innerHTML = l.map(k => { const d = store[k].data; return `<div class="char"><button class="pick" data-k="${esc(k)}"><canvas></canvas><span><b>${esc(d.name)}</b><span>Level ${+d.level} ${d.sex ? d.sex === 'm' ? 'male ' : 'female ' : ''}${esc(d.race)} ${esc(d.cls)}${d.cls2 ? '/' + esc(d.cls2) : ''}</span></span></button><button data-x="${esc(k)}" aria-label="Delete ${esc(d.name)}">${sure === k ? 'Sure?' : 'Delete'}</button></div>`; }).join('');
+  $('chars').innerHTML = l.map(k => { const d = store[k].data; return `<div class="char"><button class="pick" data-k="${esc(k)}"><canvas></canvas><span><b>${esc(d.name)}</b><span>Level ${+d.level} ${d.sex ? d.sex === 'm' ? 'male ' : 'female ' : ''}${esc(L.breed(d))} ${esc(L.calling(d))}</span></span></button><button data-x="${esc(k)}" aria-label="Delete ${esc(d.name)}">${sure === k ? 'Sure?' : 'Delete'}</button></div>`; }).join('');
   for (const c of $('chars').querySelectorAll('canvas')) { const d = store[c.parentNode.dataset.k].data; show({ t: 'face', name: `you:${d.race}:${d.cls}${d.sex ? ':' + d.sex : ''}`, area: 'embers' }, c); }
 }
 $('chars').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset.x; if (x) { if (sure === x) { store[x] = { stamp: Date.now(), data: null }; keep(); push(x); disk?.write(store); sure = ''; } else sure = x; chars(); } else { const k = b.dataset.k; await folder(); if (!me && store[k].data) play(store[k].data); else if (!me) chars(); } };
@@ -261,7 +261,7 @@ $('cout').onclick = async () => {
 };
 $('cin').onclick = () => {
   let o; try { o = JSON.parse($('ctext').value.trim()).characters; } catch {} const say = s => { $('cnote').textContent = s; }, got = [], old = []; if (!o || typeof o !== 'object') return say('That is not a complete character text. Copy all of it again.');
-  for (const e of Object.values(o)) { const d = e?.data; if (!d || typeof d.name !== 'string' || !L.validName(d.name) || !Object.hasOwn(L.RACES, d.race) || !Object.hasOwn(L.CLASSES, d.cls) || !(d.level >= 1)) continue; const k = d.name.toLowerCase(), n = { stamp: +e.stamp || 1, data: d }; if (store[k]?.data && !newer(n, store[k])) { old.push(d.name); continue; } if (!store[k]?.data) n.stamp = Math.max(n.stamp, (store[k]?.stamp || 0) + 1); store[k] = n; push(k); got.push(d.name); }
+  for (const e of Object.values(o)) { const d = e?.data; L.renew(d); if (!d || typeof d.name !== 'string' || !L.validName(d.name) || !Object.hasOwn(L.RACES, d.race) || !Object.hasOwn(L.CLASSES, d.cls) || !(d.level >= 1)) continue; const k = d.name.toLowerCase(), n = { stamp: +e.stamp || 1, data: d }; if (store[k]?.data && !newer(n, store[k])) { old.push(d.name); continue; } if (!store[k]?.data) n.stamp = Math.max(n.stamp, (store[k]?.stamp || 0) + 1); store[k] = n; push(k); got.push(d.name); }
   keep(); disk?.write(store); chars(); say(got.length ? `Loaded: ${got.join(', ')}. You find them at the top.` : old.length ? `${old.join(', ')}: the one on this computer is just as new, or newer.` : 'There is no character in that text.'); if (got.length) $('ctext').value = '';
 };
 $('name').onkeydown = e => { if (e.key === 'Enter') $('begin').click(); };
@@ -279,7 +279,7 @@ function print(s) {
   const end = log.scrollHeight - log.scrollTop - log.clientHeight < 60, d = coloured(s);
   if (!d.childNodes.length) d.textContent = '\u00a0'; log.append(d); while (log.childNodes.length > 500) log.firstChild.remove(); if (end) log.scrollTop = log.scrollHeight;
 }
-const SAY = { face: o => 'Portrait of ' + o.name, death: () => 'A skull: you were slain', banner: o => [o.sub, o.s].join(' '), scream: () => 'Psychic Scream', weapon: o => `Your weapon, the ${o.name}`, scene: () => 'The lake' };
+const SAY = { face: o => 'Portrait of ' + o.name, death: () => 'A skull: you were slain', banner: o => [o.sub, o.s].join(' '), scream: () => 'Banshee Scream', weapon: o => `Your weapon, the ${o.name}`, scene: () => 'The lake' };
 function picture(o) { if (o.t === 'scene' || o.t === 'prayer') return; if (o.t === 'scream') return scream(); const end = log.scrollHeight - log.scrollTop - log.clientHeight < 60, c = show(o, canvas()); c.style.width = ({ face: 320, weapon: 640 }[o.t] || 480) + 'px'; c.style.aspectRatio = o.t === 'face' ? '4 / 3' : c.width + ' / ' + c.height; c.setAttribute('role', 'img'); c.setAttribute('aria-label', SAY[o.t](o)); log.append(c); if (end) log.scrollTop = log.scrollHeight; }
 
 /* ---------- Victoria's voice: Claude when it is there, her own lines when not ---------- */
@@ -302,14 +302,14 @@ function meetVictoria(p) {
   /* she only comments with Claude's help on big moments, and not too often */
   p.onBigMoment = note => { if (!sample || !warm || p.ask || Date.now() < rest || Date.now() - big < 120000) return false; big = Date.now(); answer(p, [], `This has just happened: ${note}. Write only what Victoria says about it, unprompted.`, () => {}); return true; };
 }
-/* Psychic Scream: for three seconds it is everywhere */
+/* Banshee Scream: for three seconds it is everywhere */
 let wail = 0;
 function scream() {
   if (me && me.opt && me.opt.art === false) return; const c = $('scream'), t0 = wail = performance.now(), LONG = 3300; c.hidden = false; c.glow = null; const still = calm.matches || !G; if (still) { lively.delete(c); paint({ t: 'scream' }, c); c.style.cssText = 'inset:auto 0 auto 50%;top:20%;width:min(700px,90vw);height:auto;transform:translateX(-50%)'; setTimeout(() => { if (wail === t0) c.hidden = true; }, 2200); return; }
   c.style.cssText = ''; c.width = c.height = 1; const px = innerWidth > 1100 ? 6 : 4, d = Math.min(2, devicePixelRatio || 1); glow(c, { kind: 'scream', px, age: 0, image: window.LAKES_GLOW.shout(document, Math.ceil(innerWidth * d / Math.round(px * d)), Math.ceil(innerHeight * d / Math.round(px * d))) }, 24); let first = 0;
   c.glow.step = (g, now) => { if (!first && c.classList.contains('glow')) first = now; g.age = first ? Math.min(1, (now - first) / LONG) : .02; c.style.opacity = first ? Math.min(.94, Math.min(now - first, LONG - (now - first)) / 260) : 0; if (g.age >= 1 || now - t0 > 6000) { c.hidden = true; lively.delete(c); } }; c.classList.remove('glow');
 }
-/* the prayer for Jack, a minute of candlelight; and the minute in which a Forsaken thinks about why they exist */
+/* the prayer for Jack, a minute of candlelight; and the minute in which an Unliving thinks about why they exist */
 let vigil = null, own = '';
 function kneel(v) {
   const mind = v.limbo?.s === 'mind', j = mind || vigil?.mind ? { praying: mind, down: !!v.limbo, pray: v.limbo?.n || 0 } : v.jack; if (vigil?.mind && vigil.rise && !mind) return show2(v); if (j.praying && j.down) { if (!vigil || vigil.mind !== mind) { vigil = { t0: performance.now(), rise: 0, mind }; requestAnimationFrame(vigilFrame); } if (vigil.pray !== j.pray) { vigil.pray = j.pray; vigil.at = performance.now(); } }
@@ -327,10 +327,10 @@ function vigilFrame(now) {
   requestAnimationFrame(vigilFrame);
 }
 $('prayer').querySelector('button').onclick = () => send('stand');
-/* the character somebody was playing when the Forsaken came becomes one of them, once, and keeps everything */
+/* the character somebody was playing when the Unliving came becomes one of them, once, and keeps everything */
 let turn = ''; try { turn = localStorage.getItem('lakes.turn') || ''; } catch {}
 function newest() { if (turn) return; const l = Object.values(store).filter(s => s.data).sort((a, b) => b.stamp - a.stamp)[0]; turn = l ? l.data.name : '-'; try { localStorage.setItem('lakes.turn', turn); } catch {} }
-function reborn() { if (me.name === turn && !me.sex) game.rebirth(me, 'forsaken', 'm'); }
+function reborn() { if (me.name === turn && !me.sex) game.rebirth(me, 'unliving', 'm'); }
 function play(data) {
   newest();
   $('start').hidden = true; $('game').hidden = false; log.textContent = ''; $('warn').textContent = '';
@@ -444,7 +444,7 @@ function draw() {
   $('pname').textContent = v.shown; $('pinfo').textContent = `${v.sex ? v.sex === 'm' ? 'male ' : 'female ' : ''}${v.race} ${v.cls}`;
   bar('hp', v.hp / v.maxHp, 'Health', `${n(v.hp)} / ${n(v.maxHp)}`); bar('mp', v.mana / v.maxMana, 'Mana', `${n(v.mana)} / ${n(v.maxMana)}`); bar('xp', v.xp / 100, `Level ${n(v.level)}`, Math.floor(v.xp) + '% to next');
   $('foe').hidden = !v.foe; fight(v);
-  $('vbond').textContent = v.vic.on ? 'Banshee Queen. ' + v.vic.bond[0].toUpperCase() + v.vic.bond.slice(1) + '.' : 'Waiting at the temple.'; const lab = { heal: v.vic.wait ? `${v.vic.wait} s` : 'Heal', astral: 'Astral', advice: 'Advice', talk: 'Talk', follow: v.vic.on ? 'Wait' : 'Come', chat: v.vic.talk ? 'Quiet' : 'Chatty', shop: 'Shop', 'sell all': 'Sell', scan: 'Scan' }; for (const b of document.querySelectorAll('#vic [data-o]')) if (b.lastChild.textContent !== lab[b.dataset.o]) b.lastChild.textContent = lab[b.dataset.o]; if (v.foe) bar('foe', v.foe.hp, v.foe.name, v.foe.n > 1 ? `and ${v.foe.n - 1} more` : (v.foe.tag ? `[${v.foe.tag}] ` : 'level ') + n(v.foe.lv)); bar('grace', v.vic.grace / 100, 'Grace', Math.round(v.vic.grace) + '%');
+  $('vbond').textContent = v.vic.on ? 'Wailing Queen. ' + v.vic.bond[0].toUpperCase() + v.vic.bond.slice(1) + '.' : 'Waiting at the temple.'; const lab = { heal: v.vic.wait ? `${v.vic.wait} s` : 'Heal', astral: 'Astral', advice: 'Advice', talk: 'Talk', follow: v.vic.on ? 'Wait' : 'Come', chat: v.vic.talk ? 'Quiet' : 'Chatty', shop: 'Shop', 'sell all': 'Sell', scan: 'Scan' }; for (const b of document.querySelectorAll('#vic [data-o]')) if (b.lastChild.textContent !== lab[b.dataset.o]) b.lastChild.textContent = lab[b.dataset.o]; if (v.foe) bar('foe', v.foe.hp, v.foe.name, v.foe.n > 1 ? `and ${v.foe.n - 1} more` : (v.foe.tag ? `[${v.foe.tag}] ` : 'level ') + n(v.foe.lv)); bar('grace', v.vic.grace / 100, 'Grace', Math.round(v.vic.grace) + '%');
   for (const b of $('pad').querySelectorAll('button')) if (b.dataset.c !== 'look') b.disabled = !v.exits.includes(b.dataset.c);
   const xs = v.map.map(r => r.x), ys = v.map.map(r => r.y), x0 = Math.min(...xs), y0 = Math.min(...ys), W = Math.max(...xs) - x0 + 1, H = Math.max(...ys) - y0 + 1, S = 40, m = $('map'); m.setAttribute('viewBox', `0 0 ${W * S} ${H * S}`);
   const pos = {}; v.map.forEach(r => pos[r.x + ',' + r.y] = r); let o = '';

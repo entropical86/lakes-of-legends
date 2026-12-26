@@ -1,5 +1,5 @@
-/* The Forsaken, who cannot die: a riddle at the edge of the water, then a minute to think about why you are here.
-   And what Victoria does as Banshee Queen: Penance and Psychic Scream. Mixed into Game like quests.js and shop.js. */
+/* The Unliving, who cannot die: a riddle at the edge of the water, then a minute to think about why you are here.
+   And what Victoria does as Wailing Queen: Penance and Banshee Scream. Mixed into Game like quests.js and shop.js. */
 (function (root) {
 'use strict';
 const MIND = 60, AWAY = 10, SCREAM_REST = 150;
@@ -40,7 +40,7 @@ const RIDDLES = [
 ];
 const DEATH = {
   meet: ['Oh, one of yours again. I had just sat down.', 'You do know there is a queue?', 'Back already? I have not even folded your shroud.', 'Hello, old friend. No, stay lying down. You know how it goes.'],
-  rule: '"The Forsaken do not die. It is terribly bad for my numbers. So we do it properly: a riddle. Answer it, and you may go back and think about what you have done."',
+  rule: '"The Unliving do not die. It is terribly bad for my numbers. So we do it properly: a riddle. Answer it, and you may go back and think about what you have done."',
   wrong: ['"No. I liked it, though."', '"Wrong. Take your time. I have all of it."', '"Not even close. Well, a little close. No, not close."', '"No. A ghost at the back just laughed at you."', '"Wrong. Shall I say it more slowly?"', '"No, but I am writing that one down."'],
   right: ['"Correct. How annoying."', '"Yes! I mean: yes. Congratulations."', '"That is it. The ghosts owe me five coppers."'],
   body: ['You reach for it, and your hand goes straight through. You have no body at the moment.', 'You try. Nothing happens. There is a lot of nothing here.'], other: '"Too hard? Very well. Another one."'
@@ -61,10 +61,10 @@ const words = s => ' ' + s.toLowerCase().replace(/[^a-z0-9\u00e0-\u00ff ]/g, ' '
 const matches = (R, line) => { const w = words(line); return R[1].some(a => w.includes(words(bare(a))) || w.includes(words(bare(a) + 's'))); };
 
 const make = ({ W, paintNum, tierOf, rainbow, cap, plain }) => ({
-  /* ---------- a Forsaken falls ---------- */
+  /* ---------- an Unliving falls ---------- */
   undying(p, by, foe) {
     p.falls = (p.falls || 0) + 1; p.hp = 1; p.pose = 'fallen'; if (foe && !foe.isPlayer && !foe.foes.length) { foe.hp = foe.max; foe.fx = {}; foe.wind = 0; } p.ask = null; this.art(p, { t: 'face', name: 'Death', area: 'darkness' });
-    this.tell(p, `\n{R*** ${cap(by)} strikes you down. ***{x\n{MYou are Forsaken, and you do not die.{x The lake closes over you, and it is dark, and somebody sighs.\n`); this.room(p, `{M${p.name} falls, and does not die.{x`);
+    this.tell(p, `\n{R*** ${cap(by)} strikes you down. ***{x\n{MYou are Unliving, and you do not die.{x The lake closes over you, and it is dark, and somebody sighs.\n`); this.room(p, `{M${p.name} falls, and does not die.{x`);
     p.limbo = { s: 'riddle' }; this.tell(p, `{C${`"${this.pick(DEATH.meet)}"`} {D(This is Death. She carries a clipboard.){x`); if (p.falls === 1) this.tell(p, `{C${DEATH.rule}{x`); this.newRiddle(p); this.save(p);
   },
   newRiddle(p) {
@@ -97,14 +97,14 @@ const make = ({ W, paintNum, tierOf, rainbow, cap, plain }) => ({
   riseAgain(p) {
     const l = p.limbo, s = this.stats(p); p.limbo = null; p.pose = 'standing'; p.hp = Math.ceil(s.hp * .5); p.mana = Math.max(p.mana, Math.ceil(s.mana * .5)); p.calm = this.t + 20; this.art(p, { t: 'prayer', mind: true, p: 1, rise: 1 });
     this.tell(p, `\n${rainbow('*** YOU ARE REDEEMED. YOU RISE. ***')}\n{W${l.thought ? `You are here because: "${l.thought}"` : this.pick(REASON)}{x\n`); this.room(p, `{M${p.name} opens their eyes, and stands up again.{x`);
-    (p.deeds = p.deeds || []).push('the player, one of the Forsaken, fell in battle, answered Death\'s riddle and rose again' + (l.thought ? ', and found this reason to exist: ' + l.thought : '')); this.look(p);
+    (p.deeds = p.deeds || []).push('the player, one of the Unliving, fell in battle, answered Death\'s riddle and rose again' + (l.thought ? ', and found this reason to exist: ' + l.thought : '')); this.look(p);
     if (this.chance(50) && !p.jack.down) this.jackSay(p, this.pick(['You are BACK! I sat on you the whole time so nobody would take you!', 'You were gone for a minute. That is SEVEN minutes for a dog.', 'I licked your face. It tasted of thinking.'])); else if (p.vic.on) this.vicSay(p, this.pick(['There you are. It suits you, coming back. It took me far longer the first time.', 'Welcome to the club, dear. We meet on the wrong side of the water.', 'Death sends her regards. We play cards on Thursdays.'])); this.save(p);
   },
   /* begin again as somebody else: everything you earned stays */
-  rebirth(p, race, sex) { p.race = race; if (sex) p.sex = sex; const s = this.stats(p); p.hp = Math.min(p.hp, s.hp); p.mana = Math.min(p.mana, s.mana); this.art(p, { t: 'face', name: this.faceOf(p), area: 'starlake' }); this.tell(p, `{MThe water takes your shape, turns it over, and gives you back: {W${race === 'forsaken' ? 'one of the Forsaken' : /^[aeiou]/.test(race) ? 'an ' + race : 'a ' + race}${sex ? sex === 'm' ? ', a man' : ', a woman' : ''}{M. Everything you earned is still yours.{x${race === 'forsaken' ? '\n{DThe Forsaken do not die. If you fall, Death asks you a riddle. More: {Whelp forsaken{D.{x' : ''}`); this.save(p); },
+  rebirth(p, race, sex) { p.race = race; if (sex) p.sex = sex; const s = this.stats(p); p.hp = Math.min(p.hp, s.hp); p.mana = Math.min(p.mana, s.mana); this.art(p, { t: 'face', name: this.faceOf(p), area: 'starlake' }); this.tell(p, `{MThe water takes your shape, turns it over, and gives you back: {W${race === 'unliving' ? 'one of the Unliving' : /^[aeiou]/.test(race) ? 'an ' + cap(race) : 'a ' + cap(race)}${sex ? sex === 'm' ? ', a man' : ', a woman' : ''}{M. Everything you earned is still yours.{x${race === 'unliving' ? '\n{DThe Unliving do not die. If you fall, Death asks you a riddle. More: {Whelp unliving{D.{x' : ''}`); this.save(p); },
   faceOf(p) { return `you:${p.race}:${p.cls}${p.sex ? ':' + p.sex : ''}`; },
 
-  /* ---------- the Banshee Queen ---------- */
+  /* ---------- the Wailing Queen ---------- */
   /* a heal in three bolts of holy light */
   penance(p, total, words) {
     const each = Math.floor(total / 3), l = [each, each, total - 2 * each], H = ['2', 'W', '2']; this.tell(p, `{WVictoria{G ${words}  {2\u2726 PENANCE \u2726{x`);
@@ -112,11 +112,11 @@ const make = ({ W, paintNum, tierOf, rainbow, cap, plain }) => ({
   },
   /* the last thing she can do for you: nobody who hears it can stay */
   canScream(p) { return p.vic && p.vic.on && p.foe && !p.foe.isPlayer && !p.foe.gladiator && this.t >= (p.screamAt || 0); },
-  lastBreath(p, s) { if (p.hp > 0 && p.hp < s.hp * .25 && (p.vsave > 0 || p.vic.grace < 35) && this.canScream(p)) { this.psychicScream(p); return true; } return false; },
-  psychicScream(p) {
+  lastBreath(p, s) { if (p.hp > 0 && p.hp < s.hp * .25 && (p.vsave > 0 || p.vic.grace < 35) && this.canScream(p)) { this.bansheeScream(p); return true; } return false; },
+  bansheeScream(p) {
     const here = W.rooms[p.room], out = Object.values(here.ex).filter(r => W.rooms[r].area === here.area), list = this.mobsIn(p.room).filter(m => !m.gladiator); if (!out.length) return; p.screamAt = this.t + SCREAM_REST;
     for (const q of this.here(p)) this.art(q, { t: 'scream' });
-    for (const q of this.here(p)) this.tell(q, `\n{5<<<{6<<{x {W${q === p ? '' : p.name + '\'s '}Victoria opens her mouth, and it is not a voice that comes out.{x {6>>{5>>>{x\n${rainbow('A A A A A A A A A A A A H H H H H H H H H !')}\n{6*** PSYCHIC SCREAM ***{x`);
+    for (const q of this.here(p)) this.tell(q, `\n{5<<<{6<<{x {W${q === p ? '' : p.name + '\'s '}Victoria opens her mouth, and it is not a voice that comes out.{x {6>>{5>>>{x\n${rainbow('A A A A A A A A A A A A H H H H H H H H H !')}\n{6*** BANSHEE SCREAM ***{x`);
     for (const m of list) { const who = m.foes; m.scared = { until: this.t + AWAY, home: m.room, who }; m.foes = []; m.wind = 0; m.room = this.pick(out); }
     for (const q of this.players) if (list.includes(q.foe)) { q.foe = null; const o = this.mobs.find(m => m.foes.includes(q) && m.room === q.room); if (o) q.foe = o; }
     this.tell(p, `{M${list.length === 1 ? cap(list[0].name) + ' flees' : 'Every one of them flees'} to the nearest way out. {YYou have ${AWAY} seconds: {Wquaff{Y, {Wrest{Y, or go.{x`); this.vicSay(p, this.pick(['That was my indoor voice. Drink something. Quickly.', 'I was a soprano once. Ten seconds, dear.', 'They will be back. Breathe. Potion. Now.']));
@@ -127,5 +127,5 @@ const make = ({ W, paintNum, tierOf, rainbow, cap, plain }) => ({
   }
 });
 const api = { make, RIDDLES, matches, MIND, AWAY, REST: SCREAM_REST };
-if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LAKES_FORSAKEN = api;
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LAKES_UNLIVING = api;
 })(typeof self !== 'undefined' ? self : this);

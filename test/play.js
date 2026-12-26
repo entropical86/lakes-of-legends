@@ -5,7 +5,7 @@ const [cls = 'warrior', second = 'single', race = 'human', seed = '1'] = process
 let s = +seed; const rng = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const g = new Game({ rng }), log = [];
 const p = g.enter(g.create('Tester', race, cls), (x, k) => { if (k === 'text') { log.push(plain(x)); if (log.length > 60) log.shift(); } });
-/* the Forsaken do not die: ask Victoria, answer Death, and think for a minute */
+/* the Unliving do not die: ask Victoria, answer Death, and think for a minute */
 const rise = () => { if (p.limbo.s === 'riddle') { g.input(p, 'Victoria help me please'); g.input(p, UNDEAD.RIDDLES[p.limbo.id][1][0]); } for (let i = 0; i < 61; i++) g.tick(); if (p.limbo) bad('limbo'); };
 const cmd = c => { if (p.limbo) rise(); g.input(p, c); }, bad = why => { console.log('STUCK', why, 'level', p.level, p.room, log.slice(-45).join('')); process.exit(1); };
 const wait = n => { for (let i = 0; i < n; i++) g.tick(); };

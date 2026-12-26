@@ -5,7 +5,7 @@
    Characters are kept in ./players, one file each, with hashed passwords. */
 'use strict';
 const net = require('net'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const { Game, RACES, CLASSES, validName, newName } = require('./engine.js'), SEX = { male: { blurb: 'A man.' }, female: { blurb: 'A woman.' } };
+const { Game, RACES, raceOf, CLASSES, validName, newName } = require('./engine.js'), SEX = { male: { blurb: 'A man.' }, female: { blurb: 'A woman.' } };
 const { draw, ansi } = require('./art.js');
 const PORT = +process.env.PORT || 3456, DIR = process.env.PLAYERS || path.join(__dirname, 'players'), MAX_ALL = 200, MAX_IP = 6;
 fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
@@ -64,9 +64,9 @@ class Conn {
   }
   async newpass(w) { if (w.length < 8) return this.ask('\nLonger, please: ', this.newpass); const salt = crypto.randomBytes(16); this.auth = { salt: salt.toString('hex'), key: (await hash(w, salt)).toString('hex') }; this.ask('\nOnce more: ', this.again); }
   async again(w) { const k = await hash(w, Buffer.from(this.auth.salt, 'hex')); if (k.toString('hex') !== this.auth.key) return this.ask('\nThey differ. Choose a password: ', this.newpass); this.echo(true); this.menu('race', RACES, this.race); }
-  menu(what, set, f) { this.ask(`\n{CChoose a ${what}{x\n` + Object.keys(set).map(k => `  {W${k.padEnd(11)}{x ${set[k].blurb}`).join('\n') + '\n> ', f); }
+  menu(what, set, f) { this.ask(`\n{CChoose a ${what}{x\n` + Object.keys(set).map(k => `  {W${(k[0].toUpperCase() + k.slice(1)).padEnd(11)}{x ${set[k].blurb}`).join('\n') + '\n> ', f); }
   choice(set, a) { a = a.toLowerCase(); return a && Object.keys(set).find(k => k.startsWith(a)); }
-  race(a) { this.r = this.choice(RACES, a); this.r ? this.menu('gender', SEX, this.body) : this.menu('race', RACES, this.race); }
+  race(a) { this.r = this.choice(RACES, a) || raceOf(a.toLowerCase()); this.r ? this.menu('gender', SEX, this.body) : this.menu('race', RACES, this.race); }
   body(a) { this.x = this.choice(SEX, a); this.x ? this.menu('class', CLASSES, this.cls) : this.menu('gender', SEX, this.body); }
   cls(a) {
     const c = this.choice(CLASSES, a); if (!c) return this.menu('class', CLASSES, this.cls); if (load(this.n) || game.players.some(q => q.name === this.n)) return this.end('\nSomebody has just taken that name.\n');
