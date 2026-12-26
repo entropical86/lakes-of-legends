@@ -105,6 +105,20 @@ const rainbow = s => [...s].map((c, i) => c === ' ' ? c : `{${'RYGCBM'[i % 6]}${
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const plain = s => String(s).replace(/\{[a-zA-Z1-6]/g, '');
 const clean = s => String(s).replace(/[{}\x00-\x1f\x7f-\x9f]/g, '').slice(0, 300);
+/* every creature wears its own colours, always the same ones; the master of a lake wears them all */
+const COATS = ['R2Y', '3GC', '4CW', '6MB', '2YG', '5BC', '1Ry', 'YG3', 'M6R', 'CB5', 'y2W', 'G4B', 'BM6', 'W4C', '2R6', 'gY3'];
+const coat = {}; function dressed(f) {
+  if (f.isPlayer) return f.name; if (coat[f.name]) return coat[f.name]; const [, art, name] = /^((?:an?|the) )?(.*)$/i.exec(f.name); let h = 7; for (const c of f.name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return coat[f.name] = `${art ? '{w' + art : ''}${shade(name, f.boss ? '123456' : COATS[h % COATS.length])}`;
+}
+/* a name in colour inside a sentence; back is the colour the sentence goes on in */
+const nm = (f, back = 'x') => `${dressed(f)}{${back}`, Nm = (f, back) => nm(f, back).replace(/^((?:\{.)*)([^{])/, (_, c, x) => c + x.toUpperCase());
+/* how a creature measures up to you. WORTHLESS ones teach you nothing any more */
+const tolerance = level => Math.max(4, level * .08), measure = (p, m) => (m.lv - p.level) / Math.max(12, p.level) + (m.boss ? .3 : 0);
+const threat = (p, m) => { const d = measure(p, m); return !m.boss && m.lv - p.level <= -2 * tolerance(p.level) ? 'WORTHLESS' : d < .1 ? 'EASY' : d < .35 ? 'HARD' : 'SUICIDE'; };
+const THREAT = { WORTHLESS: 'D', EASY: '3', HARD: '2' }, tag = (p, m) => { if (m.isPlayer || m.gladiator) return ''; const t = threat(p, m); return ` {W[${THREAT[t] ? `{${THREAT[t]}${t}` : shade(t, '1216121')}{W]{x`; };
+/* the line of a creature in a room, with its name in colour and the tag behind it */
+const sighting = (p, m) => { const c = m.boss ? 'M' : m.fl.includes('a') ? 'R' : 'Y', i = m.line.toLowerCase().indexOf(m.name.toLowerCase()); return i < 0 ? `{${c}${m.line}${tag(p, m)}` : `{${c}${m.line.slice(0, i)}${m.line[i] === m.name[0] ? nm(m, c) : Nm(m, c)}${tag(p, m)}{${c}${m.line.slice(i + m.name.length)}`; };
 const areaOf = id => id === 'mirrormere' ? W.TOWN : W.AREAS.find(a => a.id === id);
 const validName = n => /^[A-Za-z]{2,14}$/.test(n), newName = n => validName(n) && !/^(victoria|jack|death)$/i.test(n); /* older characters may carry a companion's name */
 const num = n => Math.round(n).toLocaleString('en-US');
@@ -258,7 +272,7 @@ class Game {
     if (p.hp < s.hp * .28 && !p.vsave && v.grace >= 35) { p.vsave = 5; this.vicHeal(p, 28, 'rises into the air, and three bolts of light tear out of her hands into you!'); this.grace(p, 35); return this.vicEvent(p, 'save', '', 60); }
     if (p.hp < s.hp * .6 && !p.vcure && v.grace >= 10) { p.vcure = 3; this.vicHeal(p, 8, 'points at you, and the light obeys.'); this.grace(p, 10); return this.vicEvent(p, 'heal', '', 10); }
     if (this.lastBreath(p, s)) return;
-    if (this.chance(35)) { this.hurt(p, f, s.swing * .5, `{M${this.pick(['Victoria\'s wail', 'Victoria\'s lament', 'Victoria\'s cold hand'])}{w`, true, s); if (this.mobs.includes(f) && !f.fx.weak && this.chance(20)) { f.fx.weak = { n: 3, v: 15 }; this.tell(p, `{M${cap(f.name)} shivers. {DIt hits 15% less hard for a moment.{x`); } }
+    if (this.chance(35)) { this.hurt(p, f, s.swing * .5, `{M${this.pick(['Victoria\'s wail', 'Victoria\'s lament', 'Victoria\'s cold hand'])}{w`, true, s); if (this.mobs.includes(f) && !f.fx.weak && this.chance(20)) { f.fx.weak = { n: 3, v: 15 }; this.tell(p, `{M${Nm(f, 'M')} shivers. {DIt hits 15% less hard for a moment.{x`); } }
   }
   /* you spoke to her: do what was asked, then answer. Returns what she did, for the talking part. */
   vicHear(p, text) {
@@ -348,7 +362,7 @@ class Game {
   /* ---------- the clock: call once a second ---------- */
   tick() {
     this.t++;
-    for (const d of this.dead.filter(d => d.at <= this.t)) { this.dead.splice(this.dead.indexOf(d), 1); const m = this.spawn(d.b); for (const p of this.players) if (p.room === m.room) this.tell(p, `{D${cap(m.name)} arrives.{x`); }
+    for (const d of this.dead.filter(d => d.at <= this.t)) { this.dead.splice(this.dead.indexOf(d), 1); const m = this.spawn(d.b); for (const p of this.players) if (p.room === m.room) this.tell(p, `{D${Nm(m, 'D')}${tag(p, m)}{D arrives.{x`); }
     for (const id in this.ground) { this.ground[id] = this.ground[id].filter(g => g.until > this.t); if (!this.ground[id].length) delete this.ground[id]; }
     if (this.t % 2 === 0) this.round();
     for (const p of [...this.players]) {
@@ -362,7 +376,7 @@ class Game {
       if (p.again && !p.foe) { p.again = false; if (this.canArrive(p)) this.arrive(p); }
       if (!p.foe && p.pose === 'standing' && this.t > (p.calm || 0) && this.t % 4 === 0 && !(p.ask && this.t - p.ask.at < 90)) {
         const m = this.mobsIn(p.room).find(m => m.fl.includes('a') && !m.scared && !m.foes.length && m.lv > p.level * .75 && !m.fx.stun);
-        if (m && this.chance(40)) { this.tell(p, `{R${cap(m.name)} attacks you!{x`); this.engage(p, m); }
+        if (m && this.chance(40)) { this.tell(p, `{R${Nm(m, 'R')}${tag(p, m)}{R attacks you!{x`); this.engage(p, m); }
       }
       if (p.vic && !p.foe && !p.ask && p.pose !== 'praying' && this.t - (p.vic.at || 0) > (p.vic.talk > 1 ? 45 : 150) && this.t % 5 === 0) this.vicEvent(p, p.vic.on && this.chance(30) && p.gold > S.beadCost(p.beads[this.nextBead(p)] || 0) * 1.2 && this.beads(p) < 100 ? 'rich' : 'idle', '', 25);
       if (this.t % 60 === 0) this.save(p);
@@ -424,7 +438,7 @@ class Game {
   foes(p) { return p.foe ? p.foe.isPlayer ? [p.foe] : [p.foe, ...this.mobs.filter(m => m !== p.foe && m.foes.includes(p) && m.room === p.room)] : []; }
   bars(p) {
     const l = this.foes(p), show = l.slice(0, 5), w = Math.min(22, Math.max(...show.map(m => m.name.length)));
-    return show.map((m, i) => { const f = Math.max(0, Math.min(1, m.hp / (m.isPlayer ? this.stats(m).hp : m.max))), n = Math.max(1, Math.round(f * 12)), c = f > .6 ? 'G' : f > .3 ? 'Y' : 'R'; return `  {${i ? 'D' : 'W'}${(m.name.length > w ? m.name.slice(0, w - 1) + '.' : m.name).padEnd(w)} {D[{${c}${'\u2588'.repeat(n)}{D${'\u2591'.repeat(12 - n)}] {${c}${String(Math.max(1, Math.ceil(f * 100))).padStart(3)}%{x${m.fx.stun ? ' {Ystunned{x' : ''}`; }).join('\n') + (l.length > 5 ? `\n  {Dand ${l.length - 5} more{x` : '');
+    return show.map((m, i) => { const f = Math.max(0, Math.min(1, m.hp / (m.isPlayer ? this.stats(m).hp : m.max))), n = Math.max(1, Math.round(f * 12)), c = f > .6 ? 'G' : f > .3 ? 'Y' : 'R'; return `  {${i ? 'D' : 'W'}${m.name.length > w ? m.name.slice(0, w - 1) + '.' : dressed(m) + ' '.repeat(w - m.name.length)} {D[{${c}${'\u2588'.repeat(n)}{D${'\u2591'.repeat(12 - n)}] {${c}${String(Math.max(1, Math.ceil(f * 100))).padStart(3)}%{x${tag(p, m)}${m.fx.stun ? ' {Ystunned{x' : ''}`; }).join('\n') + (l.length > 5 ? `\n  {Dand ${l.length - 5} more{x` : '');
   }
   mobTurn(m) {
     const p = m.wind && m.foes.includes(m.aim) ? m.aim : this.pick(m.foes); if (!p.foe) p.foe = m;
@@ -432,10 +446,10 @@ class Game {
     /* a boss draws back for one great blow, and gives you time to brace */
     if (m.boss) {
       if (m.wind) { if (--m.wind) return; m.rest = 4 + this.r(3); return this.blow(p, m, s); }
-      m.rest = m.rest === undefined ? 3 : m.rest - 1; if (m.rest <= 0) { m.wind = 2; m.aim = p; p.guard = 0; return this.tell(p, `\n{1>>> {W${cap(m.name)} ${this.pick(['draws back for a terrible blow', 'takes a deep, deep breath', 'gathers everything it has'])}! {1<<<{x  {YType {Wbrace{Y, or just {Wb{Y, or stun it. Quickly!{x`); }
+      m.rest = m.rest === undefined ? 3 : m.rest - 1; if (m.rest <= 0) { m.wind = 2; m.aim = p; p.guard = 0; return this.tell(p, `\n{1>>> {W${Nm(m, 'W')} ${this.pick(['draws back for a terrible blow', 'takes a deep, deep breath', 'gathers everything it has'])}! {1<<<{x  {YType {Wbrace{Y, or just {Wb{Y, or stun it. Quickly!{x`); }
     }
     const spell = m.fl.includes('c') && this.chance(22);
-    if (!spell && this.chance(s.dodge)) return this.tell(p, `{c${cap(m.name)} swings and misses you.{x`);
+    if (!spell && this.chance(s.dodge)) return this.tell(p, `{c${Nm(m, 'c')} swings and misses you.{x`);
     let d = F.mobDmg(m.lv) * (m.boss ? F.bossDmg : 1) * (m.tough || 1) * (.75 + this.rng() * .5) * (spell ? 1.5 : 1);
     if (m.fx.weak) d *= 1 - m.fx.weak.v / 100;
     /* being far above or below your level matters */
@@ -444,7 +458,7 @@ class Game {
     if (p.comp && p.comp.k === 'shieldmate') d *= .67; if (m !== p.foe) d *= F.crowd; /* a crowd gets in its own way */
     d = Math.max(1, Math.round(d)); if (this.jackBlock(p, m, d)) return; p.hp -= d;
     const n = tierOf(d), v = paintHit(DAMAGE[n][1], n); if (p.hits) p.hits.push({ to: 'me', d, n });
-    this.tell(p, spell ? `{M${cap(m.name)} hurls a spell that ${v}{M you! ${paintNum(d, n)}` : `{r${cap(m.name)} ${v}{r you. ${paintNum(d, n)}`);
+    this.tell(p, spell ? `{M${Nm(m, 'M')} hurls a spell that ${v}{M you! ${paintNum(d, n)}` : `{r${Nm(m, 'r')} ${v}{r you. ${paintNum(d, n)}`);
     if (p.hp <= 0) return this.die(p, m.name); if (this.lastBreath(p, s)) return;
     if (p.hp < s.hp * p.opt.wimpy / 100 && !p.warned) { p.warned = true; this.tell(p, '{RYou are badly hurt! Try {Wquaff{R or {Wflee{R.{x'); }
     if (p.hp > s.hp * .5) p.warned = false;
@@ -452,7 +466,7 @@ class Game {
   /* the great blow of a boss */
   blow(p, m, s) {
     const ready = p.guard > 0; p.guard = 0; let d = F.mobDmg(m.lv) * F.bossDmg * F.blow * (.9 + this.rng() * .2) * (m.fx.weak ? 1 - m.fx.weak.v / 100 : 1) * Math.min(2.5, Math.max(.4, 1 + (m.lv - p.level) / Math.max(12, p.level) * 1.5)) * (1 - s.ward / 100) * (ready ? .22 : 1) * (p.comp && p.comp.k === 'shieldmate' ? .67 : 1); d = Math.max(1, Math.round(d)); p.hp -= d;
-    const n = tierOf(d); if (p.hits) p.hits.push({ to: 'me', d, n, big: true, held: ready }); this.tell(p, ready ? `{G${cap(m.name)} strikes, and you hold! {x${paintNum(d, n)} {GIt staggers: your next blow hits half as hard again.{x` : `{1${cap(m.name)} lands the great blow! {xIt ${paintHit(DAMAGE[n][1], n)}{R you. ${paintNum(d, n)}{x`); if (ready) p.open = this.t + 8;
+    const n = tierOf(d); if (p.hits) p.hits.push({ to: 'me', d, n, big: true, held: ready }); this.tell(p, ready ? `{G${Nm(m, 'G')} strikes, and you hold! {x${paintNum(d, n)} {GIt staggers: your next blow hits half as hard again.{x` : `{1${Nm(m, '1')} lands the great blow! {xIt ${paintHit(DAMAGE[n][1], n)}{R you. ${paintNum(d, n)}{x`); if (ready) p.open = this.t + 8;
     if (p.hp <= 0) return this.die(p, m.name); this.lastBreath(p, s);
   }
   /* skills that reach everybody in the room; whoever is hit joins the fight */
@@ -462,10 +476,10 @@ class Game {
     for (const m of hit) { if (!this.mobs.includes(m) || !this.players.includes(p)) continue; this.hurt(p, m, s.swing * k.pow * (m === main ? 1 : F.splash), k.kind === 'panic' ? '{MThe nightmare' : '{CThe wave', false, s); if (k.kind === 'panic' && this.mobs.includes(m)) { m.fx.weak = { n: 5, v: 20 }; if (this.chance(m.boss ? 30 : 65)) { this.stun(p, m, m.boss ? 1 : 2, 'flees in circles from something only it can see'); } } }
     if (!p.foe) { const o = this.mobs.find(m => m.foes.includes(p) && m.room === p.room); if (o) p.foe = o; }
   }
-  stun(p, m, n, how) { m.fx.stun = n; this.tell(p, `{Y${cap(m.name)} ${how || 'is stunned'}!{x${m.wind ? ' {GThe great blow comes to nothing.{x' : ''}`); if (m.wind) { m.wind = 0; m.rest = 4 + this.r(3); } }
+  stun(p, m, n, how) { m.fx.stun = n; this.tell(p, `{Y${Nm(m, 'Y')} ${how || 'is stunned'}!{x${m.wind ? ' {GThe great blow comes to nothing.{x' : ''}`); if (m.wind) { m.wind = 0; m.rest = 4 + this.r(3); } }
   strike(p, mult, line, s) {
     const f = p.foe; s = s || this.stats(p);
-    if (!line && this.chance(f.isPlayer ? this.stats(f).dodge : 6)) return this.tell(p, `{DYou miss ${f.name}.{x`);
+    if (!line && this.chance(f.isPlayer ? this.stats(f).dodge : 6)) return this.tell(p, `{DYou miss ${nm(f, 'D')}.{x`);
     this.hurt(p, f, s.swing * mult, line, false, s);
   }
   hurt(p, f, d, line, quiet, s) {
@@ -477,7 +491,7 @@ class Game {
     const n = tierOf(d), v = i => paintHit(DAMAGE[n][i], n); f.hp -= d; if (p.hits) p.hits.push({ to: 'foe', d, n, crit, dead: f.hp <= 0 }); if (f.hits) f.hits.push({ to: 'me', d, n });
     if (!quiet) p.top = Math.max(p.top || 0, d);
     if (n === CHAOTIC && !quiet && this.t - (p.chaosAt || -99) > 45) { p.chaosAt = this.t; this.art(p, { t: 'banner', s: 'CHAOTIC', ramp: 'fire', sub: d + ' DAMAGE' }); }
-    this.tell(p, (line ? line.startsWith('{') ? `${line} ${v(1)} {y${f.name}` : `{C${line}, and {y${f.name}{C is ${v(3)}` : `{wYou ${v(2)} {y${f.name}`) + (crit ? `{D, ${shade('CRITICAL HIT!', '1212')}` : '{D.') + ` ${paintNum(d, n)}`);
+    this.tell(p, (line ? line.startsWith('{') ? `${line} ${v(1)} {y${nm(f, 'y')}` : `{C${line}, and {y${nm(f, 'C')} is ${v(3)}` : `{wYou ${v(2)} {y${nm(f, 'y')}`) + (crit ? `{D, ${shade('CRITICAL HIT!', '1212')}` : '{D.') + ` ${paintNum(d, n)}`);
     if (f.isPlayer) this.tell(f, `{r${p.name} ${v(1)}{r you. ${paintNum(d, n)}`);
     if (s.leech && !quiet) p.hp = Math.min(s.hp, p.hp + Math.ceil(d * s.leech / 100));
     if (s.sip && !quiet) p.mana = Math.min(s.mana, p.mana + Math.ceil(s.mana * s.sip / 100));
@@ -502,7 +516,7 @@ class Game {
     const hunters = [...new Set([...m.foes, p, ...this.party(p)])].filter(q => this.players.includes(q) && q.room === m.room);
     for (const q of hunters) if (q.foe === m) q.foe = null;
     for (const q of hunters) if (!q.foe) { const o = this.mobs.find(x => x.foes.includes(q)); if (o) q.foe = o; }
-    this.tell(p, `{Y${cap(m.name)} is DEAD!{x`); this.room(p, `{D${p.name} has slain ${m.name}.{x`);
+    this.tell(p, `{Y${Nm(m, 'Y')} is DEAD!{x`); this.room(p, `{D${p.name} has slain ${nm(m, 'D')}.{x`);
     if (m.gladiator) {
       p.streak++; p.best = Math.max(p.best, p.streak); const q = 3 + Math.min(7, p.streak); p.qp += q; p.hp = this.stats(p).hp;
       return this.tell(p, `{YThe crowd roars!{x Win number ${p.streak} in a row earns you {C${q} quest points{x. Your wounds close.`);
@@ -511,7 +525,7 @@ class Game {
     const share = hunters.length > 1 ? .7 : 1;
     for (const q of hunters) {
       q.kills++;
-      const tol = Math.max(4, q.level * .08), diff = m.lv - q.level;
+      const tol = tolerance(q.level), diff = m.lv - q.level;
       const f = diff >= -tol ? 1 + Math.min(.5, Math.max(0, diff) / (2 * tol)) : Math.max(0, 1 + (diff + tol) / tol);
       const g = Math.ceil(F.gold(m.lv) * (.7 + this.rng() * .6) * (m.boss ? 6 : 1) * (RACES[q.race].gold || 1) * (1 + (q.beads.fortune || 0) * .03) * share); q.gold += g;
       const xp = F.killXp(q.level) * f * share * (m.boss ? 3 : 1);
@@ -592,7 +606,7 @@ class Game {
     const tc = TINT[a.id]; let o = `{W${r.name}{x  {${tc}~ ${a.name} ~{x\n${glow(r.desc, tc === 'D' || a.id === 'mistmere' ? 'c' : tc.toLowerCase())}\n{DExits: {W${Object.keys(r.ex).map(d => FULL[d]).join(' ')}{x`;
     const help = { dock: '{BA ferry waits here: {Wtravel{x', shop: '{BGoods for sale: {Wlist, buy, sell{x', forge: '{BThe forge roars: a meld surges more often here. {Wmeld{x', quest: '{BThe Questmaster nods: {Wquest, quest buy, rank{x', arena: '{BThe sand is raked: {Wchallenge{x', tavern: '{BSellswords for hire: {Whire{B. Quill has {Wdice{x', temple: '{BHealing waters: {Wrest{x' }[r.tag]; if (help) o += '\n' + help;
     for (const g of this.ground[r.id] || []) o += `\n{y${cap(g.i.n)} lies here.{x`;
-    for (const m of this.mobsIn(r.id)) o += `\n${m.boss ? '{M' : m.fl.includes('a') ? '{R' : '{Y'}${m.line} {D[${m.lv}]${p.quest && !p.quest.kind && p.quest.mob === m.name && p.quest.area === m.area ? ' {C(quest){x' : ''}{x`;
+    for (const m of this.mobsIn(r.id)) o += `\n${sighting(p, m)} {D[${m.lv}]${p.quest && !p.quest.kind && p.quest.mob === m.name && p.quest.area === m.area ? ' {C(quest){x' : ''}{x`;
     for (const q of this.here(p)) if (q !== p) o += `\n{G${this.shown(q)} is ${q.foe ? 'fighting' : q.pose}${q.foe ? ' ' + q.foe.name : ' here'}.{x`;
     this.tell(p, o);
   }
@@ -673,8 +687,8 @@ class Game {
     const sh = this.shorts(p), s = this.stats(p), r = W.rooms[p.room], a = areaOf(r.area);
     return {
       name: p.name, shown: this.shown(p), race: p.race, cls: p.cls + (p.cls2 ? ' / ' + p.cls2 : ''), level: p.level, xp: p.xp, hp: Math.max(0, p.hp), maxHp: s.hp, mana: p.mana, maxMana: s.mana, gold: p.gold, qp: p.qp, potions: p.potions, pose: p.pose, tag: r.tag,
-      room: r.name, area: a.name, areaId: a.id, art: p.opt.art !== false, exits: Object.keys(r.ex), foe: p.foe ? { name: p.foe.name, hp: Math.max(0, p.foe.hp / (p.foe.isPlayer ? this.stats(p.foe).hp : p.foe.max)), lv: p.foe.lv || p.foe.level, n: this.foes(p).length, wind: !!p.foe.wind, guard: p.guard > 0, face: p.foe.isPlayer ? this.faceOf(p.foe) : p.foe.name, area: p.foe.area || a.id } : null, face: this.faceOf(p), sex: p.sex || '', limbo: p.limbo ? { s: p.limbo.s, n: p.limbo.n || 0, q: p.limbo.s === 'riddle' ? UNDEAD.RIDDLES[p.limbo.id][0] : '' } : null, spot: +r.id.split(':')[1],
-      mobs: this.mobsIn(p.room).map(m => ({ name: m.name, lv: m.lv, boss: !!m.boss })), hint: this.hint(p), ask: p.ask ? { opts: p.ask.opts.map(o => plain(o[0])) } : null, go: !p.foe && p.quest ? { way: this.questWay(p), open: this.canArrive(p), kind: p.quest.kind || 'hunt', dig: p.quest.kind === 'treasure' && r.area === p.quest.area, accuse: p.quest.kind === 'mystery' && p.quest.heard.length === p.quest.wit.length } : null, quest: p.quest ? this.questText(p.quest) : '',
+      room: r.name, area: a.name, areaId: a.id, art: p.opt.art !== false, exits: Object.keys(r.ex), foe: p.foe ? { name: p.foe.name, hp: Math.max(0, p.foe.hp / (p.foe.isPlayer ? this.stats(p.foe).hp : p.foe.max)), lv: p.foe.lv || p.foe.level, tag: p.foe.isPlayer || p.foe.gladiator ? '' : threat(p, p.foe), n: this.foes(p).length, wind: !!p.foe.wind, guard: p.guard > 0, face: p.foe.isPlayer ? this.faceOf(p.foe) : p.foe.name, area: p.foe.area || a.id } : null, face: this.faceOf(p), sex: p.sex || '', limbo: p.limbo ? { s: p.limbo.s, n: p.limbo.n || 0, q: p.limbo.s === 'riddle' ? UNDEAD.RIDDLES[p.limbo.id][0] : '' } : null, spot: +r.id.split(':')[1],
+      mobs: this.mobsIn(p.room).map(m => ({ name: m.name, lv: m.lv, boss: !!m.boss, tag: m.gladiator ? '' : threat(p, m) })), hint: this.hint(p), ask: p.ask ? { opts: p.ask.opts.map(o => plain(o[0])) } : null, go: !p.foe && p.quest ? { way: this.questWay(p), open: this.canArrive(p), kind: p.quest.kind || 'hunt', dig: p.quest.kind === 'treasure' && r.area === p.quest.area, accuse: p.quest.kind === 'mystery' && p.quest.heard.length === p.quest.wit.length } : null, quest: p.quest ? this.questText(p.quest) : '',
       map: a.rooms.map((q, k) => ({ x: q[0], y: q[1], id: a.id + ':' + k, name: q[2], tag: W.rooms[a.id + ':' + k].tag, here: a.id + ':' + k === r.id, seen: p.seen.includes(a.id + ':' + k) })),
       skills: this.skills(p).filter(k => k.known && k.kind !== 'swing').map(k => ({ name: k.name, short: Object.keys(sh).find(i => sh[i] === k || sh[i].name === k.name) || '', kind: k.kind, cd: p.cd[k.name] || 0, ok: p.mana >= Math.ceil(s.mana * k.cost / 100) })),
       vic: { on: p.vic.on, bond: V.bond(p.vic.bond), last: p.vic.last || '', talk: p.vic.talk, wait: Math.max(0, Math.ceil((p.vheal || 0) - this.t)), grace: p.vic.grace }, jack: { hp: p.jack ? p.jack.hp : 1, down: !!p.jack && p.jack.down, pray: p.jack ? p.jack.pray : 0, praying: p.pose === 'praying' }, chaos: p.chaos ? { name: plain(this.chaosName(p)), rank: p.chaos.rank } : null, arm: Object.assign(this.armArt(p), { name: plain(this.chaosName(p)), can: this.canMeld(p) }), orbs: p.orbs, spare: this.spare(p).length, better: p.inv.some(i => this.better(p, i) && i.l <= p.level + 5), fx: ['Victoria\'s blessing', ...Object.keys(p.fx)]
@@ -699,7 +713,7 @@ const CMD = {
     if (q && q !== p && q.room === p.room) { if (W.rooms[p.room].tag !== 'arena') return g.tell(p, 'Players may only fight at the Battlefield Gate.'); if (q.foe || p.foe) return g.tell(p, 'One of you is busy fighting.'); g.tell(q, `{R${p.name} challenges you on the sand!{x`); g.engage(p, q); return; }
     const m = g.target(p, a); if (!m) return g.tell(p, a ? 'They are not here.' : 'There is nothing here to fight.');
     if (p.foe === m) return g.tell(p, 'You are doing your best!'); if (p.foe && p.foe.isPlayer) return g.tell(p, 'Finish your duel first.');
-    g.tell(p, `{RYou attack ${m.name}!{x`); g.engage(p, m); g.strike(p, 1);
+    g.tell(p, `{RYou attack ${nm(m, 'R')}${tag(p, m)}{R!{x`); g.engage(p, m); g.strike(p, 1);
   },
   flee(g, p) {
     if (!p.foe) return g.tell(p, 'You are not fighting.'); if (p.foe.gladiator || p.foe.isPlayer) { g.stopFight(p); p.streak = 0; return g.tell(p, 'You vault the rail. The crowd boos, fondly.'); }
@@ -707,8 +721,8 @@ const CMD = {
     g.stopFight(p); const ex = Object.keys(W.rooms[p.room].ex).filter(d => d !== 'd'); g.tell(p, '{yYou run for it!{x'); g.go(p, W.rooms[p.room].ex[g.pick(ex)], 'in a hurry');
   },
   consider(g, p, a) {
-    const m = g.target(p, a); if (!m) return g.tell(p, 'Consider whom?'); g.art(p, { t: 'face', name: m.name, area: m.area }); const d = (m.lv - p.level) / Math.max(12, p.level) + (m.boss ? .3 : 0);
-    g.tell(p, `${m.line}\n${cap(m.name)} is level ${m.lv}${m.boss ? ', the master of this place' : ''}. ` + (d < -.3 ? 'You could do this asleep.' : d < -.08 ? 'An easy fight.' : d < .1 ? 'A fair fight.' : d < .35 ? '{YBring potions, or a friend.{x' : '{RDeath will thank you for the business.{x'));
+    const m = g.target(p, a); if (!m) return g.tell(p, 'Consider whom?'); g.art(p, { t: 'face', name: m.name, area: m.area }); const d = measure(p, m);
+    g.tell(p, `${sighting(p, m)}\n${Nm(m)}${tag(p, m)} is level ${m.lv}${m.boss ? ', the master of this place' : ''}. ` + (d < -.3 ? 'You could do this asleep.' : d < -.08 ? 'An easy fight.' : d < .1 ? 'A fair fight.' : d < .35 ? '{YBring potions, or a friend.{x' : '{RDeath will thank you for the business.{x'));
   },
   cast(g, p, a) { if (!a) return CMD.skills(g, p); const f = g.findSkill(p, a, true); f ? g.skill(p, f) : g.tell(p, 'You do not know that one.'); },
   skills(g, p) { const sh = g.shorts(p); g.tell(p, '{CYour skills{x  {D(the yellow letters are the short form){x\n' + g.skills(p).map(k => `  ${k.known ? '{W' : '{D'}${String(k.lv).padStart(4)}  ${k.name.padEnd(20)}{Y${(Object.keys(sh).find(i => sh[i].name === k.name) || '').padEnd(4)}{D${{ hit: 'damage', open: 'damage, best as an opener', heal: 'heals', buff: 'strengthens you', area: 'hits everything here', panic: 'hits and frightens everything here', weak: 'weakens a foe', stun: 'stuns', dot: 'damage over time', drain: 'steals life', swing: 'always active' }[k.kind]}${k.cost ? `, ${k.cost}% mana` : ''}{x`).join('\n')); },
@@ -760,7 +774,7 @@ const CMD = {
     const here = W.rooms[p.room], out = [], far = ['next door', 'two away', 'three away'];
     const who = id => {
       const n = {}; for (const m of g.mobsIn(id)) { if (m.gladiator) continue; const k = m.name + m.lv; (n[k] = n[k] || { m, c: 0 }).c++; }
-      return [...Object.values(n).map(({ m, c }) => `${m.boss ? '{M' : m.fl.includes('a') ? '{R' : '{Y'}${m.name}${c > 1 ? ` x${c}` : ''} {D[${m.lv}]${p.quest && !p.quest.kind && p.quest.mob === m.name && p.quest.area === m.area ? ' {C(quest)' : ''}{x`), ...g.players.filter(q => q !== p && q.room === id).map(q => `{G${q.name}{x`)];
+      return [...Object.values(n).map(({ m, c }) => `${m.boss ? '{M' : m.fl.includes('a') ? '{R' : '{Y'}${nm(m, m.fl.includes('a') ? 'R' : 'Y')}${c > 1 ? ` x${c}` : ''}${tag(p, m)} {D[${m.lv}]${p.quest && !p.quest.kind && p.quest.mob === m.name && p.quest.area === m.area ? ' {C(quest)' : ''}{x`), ...g.players.filter(q => q !== p && q.room === id).map(q => `{G${q.name}{x`)];
     };
     const row = (label, id) => { const l = who(id); out.push(`  {D${label.padEnd(11)}{W${W.rooms[id].name}{x${l.length ? '\n' + l.map(x => `      ${x}`).join('\n') : ' {D(nobody){x'}`); };
     row('here', p.room);

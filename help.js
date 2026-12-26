@@ -90,7 +90,7 @@ ${H('In a fight')}
 ${list([`Type a skill name, or its initials: ${c('mt')} for mind thrust. Each one takes two seconds, and up to four wait in line.`, `${c('quaff')} heals you. ${c('flee')} works 3 times in 4 and takes you to a neighbouring place.`, 'After every round you see a health bar for each creature that fights you: green, then yellow, then red. The top one is the one you aim at.', 'When several creatures attack at once, the ones you are not aiming at hit half as hard.', `The number in brackets is the damage. The words grow with it, from "tickle" all the way to CHAOTIC: ${c('help damage')}.`, `Some creatures cast spells. Spells hurt half as much again and cannot be dodged.`])}
 
 ${H('Levels matter')}
-A foe above your level hits harder and takes less damage. ${c('consider <who>')} tells you what to expect. In the list of a room, {Yyellow{x creatures wait, {Rred{x ones attack you first, and {Mpink{x is the boss. The number behind a name is its level.
+A foe above your level hits harder and takes less damage. ${c('consider <who>')} tells you what to expect. In the list of a room, {Yyellow{x creatures wait, {Rred{x ones attack you first, and {Mpink{x is the boss. The number behind a name is its level, and the tag tells you how it measures up to you: {W[{DWORTHLESS{W]{x teaches you nothing any more, {W[{3EASY{W]{x you will win, {W[{2HARD{W]{x bring potions, {W[{1SUICIDE{W]{x do not.
 
 A creature returns ${F.respawn} seconds after it dies, a boss after ${F.bossRespawn / 60} minutes.`);
 const hitWord = d => { const t = tierOf(d); return paintHit(DAMAGE[t][1].replace(/^.*\|(.*)\|.*$/, '$1'), t) + '{x'; };
