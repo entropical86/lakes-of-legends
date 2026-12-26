@@ -2,13 +2,17 @@
 
 # Lakes of Legends
 
-**Thirteen lakes. A thousand and one levels. One eternal weapon. Victoria, who has opinions. And Jack, who is a dog.**
+### Like the game you lost your twenties to, but in text.
 
-Lakes of Legends is a text adventure in the spirit of the 1990s MUDs, the online worlds you explored by typing. You still type `kill rat`. But now the lake glows under an aurora, your weapon is on fire, and a small farm dog is telling you about his career.
+**Fully playable in your browser: [play now](https://entropical86.github.io/lakes-of-legends/).** Free. No download, no account, no raid at eight.
 
-It is free, it runs in your browser, and there is nothing to install.
+If you ever kept a phone line busy until three in the morning to kill a rat in green letters, welcome home. This is a MUD the way you remember it, which is to say much better looking than it was. You still type `kill rat`. But the lake now glows under an aurora, your weapon is on fire, and a small farm dog is telling you about his career.
 
-[**Command guide**](docs/COMMANDS.md) · [Play](#play) · [Run it for friends](#run-it-for-friends) · [How it is built](docs/DEVELOPING.md)
+It also knows how old you are. The letters get bigger with one button, your companion heals you without being asked, and it saves by itself every minute, because somebody always needs you downstairs.
+
+*Thirteen lakes. A thousand and one levels. One eternal weapon. Victoria, who has opinions. And Jack, who is a dog.*
+
+[**Play now**](https://entropical86.github.io/lakes-of-legends/) · [Command guide](docs/COMMANDS.md) · [Run it for friends](#run-it-for-friends) · [How it is built](docs/DEVELOPING.md)
 
 ## One weapon. For ever. And it is hungry.
 
@@ -51,9 +55,9 @@ Your first blow will *tickle* a rat. Years of melding later you will MUTILATE, O
 
 ## Play
 
-1. Download this repository: the green **Code** button, then **Download ZIP**. Unpack it.
-2. Open `index.html` in Chrome or Edge on a computer.
-3. Choose a folder for your save file, a name, a race and a class.
+**In your browser:** open [the website](https://entropical86.github.io/lakes-of-legends/) and press Play now. You play alone, with Victoria and Jack, and your characters are kept in that browser.
+
+**From your own computer:** press the green **Code** button above, then **Download ZIP**. Unpack it, open `index.html` in Chrome or Edge, and choose a folder for your save file.
 
 Then type these, one at a time:
 

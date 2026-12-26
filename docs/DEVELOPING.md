@@ -10,7 +10,7 @@ Plain JavaScript, with no libraries and nothing to install. The same engine runs
 - `glow.js` turns the pictures in the browser into moving dots of light on the graphics card (WebGL): the logo, and sculpted heads for every race and class, Victoria and Jack. Foes are sculpted from their entry in the art.js `F` table (shape, colour, eyes, mouth, extras), so a new foe there gets a 3D head by itself. Weapons are art.js pictures brought to life. Without WebGL the page shows art.js as it is; telnet always does. The engine reports blows in `p.hits` when a page sets it to an array.
   Its programs are prepared at the start, behind the progress bar (`ALL`, `preload`). Keep a creature's shape in one place in a shader: Windows copies it into every place that asks for it, and preparing it then takes many times longer.
 - `quests.js` holds the riddles, mysteries, tales, surprises and dice. The top of the file explains how a scene is written.
-- `forsaken.js` holds the Unliving (Death's riddles, their answers and hints, the minute of contemplation), Penance and the Banshee Scream.
+- `unliving.js` holds the Unliving (Death's riddles, their answers and hints, the minute of contemplation), Penance and the Banshee Scream.
 - `disk.js` keeps characters in a save file in a folder you choose, when the game is opened as a file. `node build-local.js` puts the whole game in one file, handy to send to somebody.
 - `shop.js` holds Victoria's shop: beads, prices and the surprise box.
 - `weapons.js` holds the six weapons of Eternal Chaos: their names, their lore and how they are drawn.
