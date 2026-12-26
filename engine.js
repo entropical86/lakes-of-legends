@@ -5,7 +5,7 @@
 const W = typeof module !== 'undefined' && module.exports ? require('./world.js') : root.LAKES_WORLD;
 const Q = typeof module !== 'undefined' && module.exports ? require('./quests.js') : root.LAKES_QUESTS;
 const S = typeof module !== 'undefined' && module.exports ? require('./shop.js') : root.LAKES_SHOP;
-const UNDEAD = typeof module !== 'undefined' && module.exports ? require('./forsaken.js') : root.LAKES_FORSAKEN;
+const UNDEAD = typeof module !== 'undefined' && module.exports ? require('./unliving.js') : root.LAKES_UNLIVING;
 const ARMS = typeof module !== 'undefined' && module.exports ? require('./weapons.js') : root.LAKES_ARMS;
 const V = typeof module !== 'undefined' && module.exports ? require('./victoria.js') : root.LAKES_VIC;
 const build = typeof module !== 'undefined' && module.exports ? require('./help.js') : root.LAKES_HELP;
@@ -19,9 +19,16 @@ const RACES = {
   halfling: { hp: .97, dmg: .98, mana: 1, crit: 2, gold: 1.5, blurb: 'Light feet, heavy purses. +50% gold.' },
   troll:    { hp: 1.15, dmg: 1.05, mana: .75, regen: 1.6, xp: .95, blurb: 'Huge, strong, heals fast, learns slowly.' },
   lakeborn: { hp: 1, dmg: 1, mana: 1.1, regen: 1.3, blurb: 'Raised underwater. Heals well, never seasick.' },
-  forsaken: { hp: .96, dmg: 1.05, mana: 1.05, blurb: 'Cannot die. Death asks a riddle instead, and then you rise.' }
+  unliving: { hp: .96, dmg: 1.05, mana: 1.05, blurb: 'Cannot die. Death asks a riddle instead, and then you rise.' }
 };
 /* skill: name, level, kind, mana % of max, power, cooldown in rounds, line */
+/* races that have a new name; characters saved under the old one, and people who type it, get the new one */
+const ONCE = { forsaken: 'unliving' }, RENAMED = [[/Forsaken/g, 'Unliving'], [/Banshee Queen/g, 'Wailing Queen'], [/Psychic Scream/g, 'Banshee Scream']];
+const renew = d => { if (d && Object.hasOwn(ONCE, d.race)) d.race = ONCE[d.race]; return d; };
+const retell = x => x && JSON.parse(RENAMED.reduce((s, [a, b]) => s.replace(a, b), JSON.stringify(x)));
+/* class and race names have a capital wherever somebody reads them; commands take them in any case */
+const breed = p => cap(p.race), calling = (p, by = '/') => [p.cls, p.cls2].filter(Boolean).map(cap).join(by);
+const raceOf = w => w.length > 2 ? Object.keys(RACES).find(r => r.startsWith(w)) || (w.length > 3 && ONCE[Object.keys(ONCE).find(r => r.startsWith(w))]) || undefined : undefined;
 const CLASSES = {
   warrior: { hp: 1.2, dmg: 1.05, mana: .8, blurb: 'Steel, muscle and volume.', skills: [
     ['kick', 1, 'hit', 5, 1.4, 2, 'Your boot connects'], ['bash', 8, 'stun', 10, 1, 6, 'You slam into your foe'],
@@ -169,7 +176,8 @@ class Game {
       inv: [], potions: 3, orbs: {}, chaos: null, quest: null, questsDone: 0, slain: {}, rank: 0, kills: 0, deaths: 0, streak: 0, best: 0, might: 0, vigour: 0, comp: null, clan: '', seen: [], title: '', opt: { loot: true, wimpy: 15 }, alias: {}, met: [], vic: null, jack: null, top: 0, story: quests.blank(), beads: {}, played: 0, born: 1 };
   }
   enter(data, send) {
-    const p = Object.assign(this.create(data.name, data.race, data.cls), JSON.parse(JSON.stringify(data)));
+    data = renew(JSON.parse(JSON.stringify(data))); const p = Object.assign(this.create(data.name, data.race, data.cls), data);
+    if (p.deeds) p.deeds = retell(p.deeds); if (p.vic && p.vic.mem) p.vic.mem = retell(p.vic.mem);
     /* characters from before there was only one weapon: ordinary weapons turn into gold */
     const old = [p.eq.weapon, ...p.inv.filter(i => i.s === 'weapon')].filter(Boolean), paid = old.reduce((t, i) => t + Math.ceil(F.gearCost(i.l) * RARE[i.r][2] ** 3 / 2), 0); p.gold += paid; p.inv = p.inv.filter(i => i.s !== 'weapon'); if (p.chaos) p.chaos.held = true;
     for (const s in p.eq) if (!SLOTS[s] || !p.eq[s]) delete p.eq[s];
@@ -186,7 +194,7 @@ class Game {
     if (old.length) { this.art(p, this.armArt(p)); this.tell(p, `{MFrom now on you carry one weapon, for ever: {x${this.chaosName(p)}{M.{x ${p.chaos ? `It kept its rank, ${p.chaos.rank}, and every orb you melded.` : 'It is asleep, and one orb of chaos will wake it: {Wmeld{x.'} Your other weapons turned into {Y${num(paid)} gold{x. {D(More: {Whelp weapon{D){x`); }
     this.look(p);
     if (!p.vic) { p.vic = { on: true, talk: 2, bond: 0, mem: [], grace: 100, queen: 1 }; this.art(p, { t: 'face', name: 'Victoria', area: 'firstwater' }); this.tell(p, '{WA woman walks to you across the lake, on top of the water. Her hair floats as if she were still under it, a black crown sits on it, and her eyes shine violet. She wrings out her hem, and looks you over like a professional.{x'); this.vicSay(p, V.LINES.meet[0]); this.tell(p, '{D(Talk to her: {Wvictoria how are you{D, or just {Wv hello{D. Ask her to heal you, wait, or come along.){x'); }
-    else if (!p.vic.queen) { p.vic.queen = 1; this.art(p, { t: 'face', name: 'Victoria', area: 'darkness' }); this.tell(p, '{MThe lamps go out, one by one. Somebody is singing under the lake, very high and very clear. Then Victoria walks up out of the water in a black crown, and her eyes shine violet.{x'); for (const l of V.LINES.queen) this.vicSay(p, l); this.tell(p, '{D(Victoria is a Banshee Queen now. She heals with Penance, and when nothing else can save you she screams. More: {Whelp victoria{D){x'); if (p.jack) { this.art(p, { t: 'face', name: 'Jack', area: 'firstwater' }); this.jackSay(p, 'And look at ME! I have a HALO! It lights up when I am good. ...It flickers a bit.'); } }
+    else if (!p.vic.queen) { p.vic.queen = 1; this.art(p, { t: 'face', name: 'Victoria', area: 'darkness' }); this.tell(p, '{MThe lamps go out, one by one. Somebody is singing under the lake, very high and very clear. Then Victoria walks up out of the water in a black crown, and her eyes shine violet.{x'); for (const l of V.LINES.queen) this.vicSay(p, l); this.tell(p, '{D(Victoria is the Wailing Queen now. She heals with Penance, and when nothing else can save you she screams. More: {Whelp victoria{D){x'); if (p.jack) { this.art(p, { t: 'face', name: 'Jack', area: 'firstwater' }); this.jackSay(p, 'And look at ME! I have a HALO! It lights up when I am good. ...It flickers a bit.'); } }
     else if (!p.limbo) this.vicEvent(p, 'back', '', 100);
     if (!p.jack) { p.jack = { hp: 1, down: false, pray: 0 }; this.art(p, { t: 'face', name: 'Jack', area: 'mirrormere' }); this.tell(p, '{yA small white dog with one black ear, one brown ear and a blue neckerchief and, for some reason, a golden halo jumps off the ferry before it has quite stopped, lands in the shallows, and shakes himself dry all over your boots.{x'); this.jackSay(p, V.JACK.LINES.meet[0]); this.tell(p, '{D(Jack is a Boerenfox, and yes, he talks. He takes some of the blows meant for you. Talk to him: {Wjack hello{D. More: {Whelp jack{D){x'); }
     if (p.quest && p.quest.done >= p.quest.n) this.pay(p, 1); /* done under the old rules, when you still had to walk back */
@@ -282,7 +290,7 @@ class Game {
     if (/\b(stay|wait) (here|behind)\b|\bgo (home|away)\b/i.test(text)) { v.on = false; this.vicSay(p, 'As you wish. I\'ll be at the temple, reorganising the candles. Call me and I\'ll come.'); return null; }
     if (/\b(be quiet|hush|shut up|silence)\b/i.test(text)) { v.talk = 0; did.push('she agreed to stop chattering unless spoken to'); } else if (/\b(talk more|be chatty|chatty|speak up)\b/i.test(text)) { v.talk = 2; did.push('she agreed to chatter freely'); }
     if (/\b(heal|cure|patch|hurt|genees)/i.test(text) && p.hp < this.stats(p).hp) { if (this.t < (p.vheal || 0)) did.push('she is still catching her breath from the last healing'); else if (v.grace < 20) { did.push('she could not heal: her grace is used up and only returns between fights'); this.tell(p, '{MVictoria holds out her hands, and nothing comes. {DHer grace returns between fights, and faster while you rest.{x'); } else { p.vheal = this.t + 10; this.vicHeal(p, p.foe ? 15 : 40, 'closes her eyes, and warmth pours into you.'); this.grace(p, 20); did.push('she healed the player'); } }
-    if (/\bscream\b/i.test(text)) { if (this.canScream(p)) { this.psychicScream(p); return null; } this.vicSay(p, p.foe && !p.foe.gladiator ? `I cannot scream again yet. Give my throat ${Math.max(1, Math.ceil((p.screamAt || 0) - this.t))} seconds, dear.` : 'I keep that one for a real fight. It is terrible for the glassware.'); return null; }
+    if (/\bscream\b/i.test(text)) { if (this.canScream(p)) { this.bansheeScream(p); return null; } this.vicSay(p, p.foe && !p.foe.gladiator ? `I cannot scream again yet. Give my throat ${Math.max(1, Math.ceil((p.screamAt || 0) - this.t))} seconds, dear.` : 'I keep that one for a real fight. It is terrible for the glassware.'); return null; }
     if (/\b(bless|protect|buff)\b/i.test(text)) did.push('nothing new: her blessing is always on the player and never wears off');
     if (/\bsell (all|everything|my|this|the|these|it)\b/i.test(text)) { CMD.sell(this, p, 'all'); return null; }
     const want = text.match(/^(?:please |can i |i want to |let me )?buy (?:me )?(.+)$/i); if (want && !/something|anything/.test(want[1])) { CMD.buy(this, p, want[1].replace(/[^a-z0-9 ]/gi, '')); return null; }
@@ -505,7 +513,7 @@ class Game {
   die(p, by) {
     const foe = p.foe, sand = foe && foe.gladiator; this.stopFight(p); p.fx = {}; p.queue = []; p.lag = 0; p.warned = false;
     if (sand) { p.hp = this.stats(p).hp; p.streak = 0; return this.tell(p, `{YYou fall to the sand, and the sand politely puts you back together.{x Nothing is lost here except your winning streak.`); }
-    if (p.race === 'forsaken') return this.undying(p, by, foe);
+    if (p.race === 'unliving') return this.undying(p, by, foe);
     p.deaths++; p.xp = Math.max(0, p.xp - 25); this.art(p, { t: 'death' }); this.tell(p, `\n{R*** ${cap(by)} has slain you. ***{x\nCold water closes over your head...\n`);
     this.room(p, `{R${p.name} has fallen!{x`); p.room = W.temple; p.pose = 'standing'; p.hp = Math.ceil(this.stats(p).hp * .3); this.look(p); this.vicEvent(p, 'death', `the player was killed by ${by} and woke in the temple`, 100);
     this.tell(p, '{DYou keep everything you carry, but lose some progress towards your next level. {WRest{D here to heal. More: {Whelp death{D.{x'); this.save(p);
@@ -686,7 +694,7 @@ class Game {
   view(p) {
     const sh = this.shorts(p), s = this.stats(p), r = W.rooms[p.room], a = areaOf(r.area);
     return {
-      name: p.name, shown: this.shown(p), race: p.race, cls: p.cls + (p.cls2 ? ' / ' + p.cls2 : ''), level: p.level, xp: p.xp, hp: Math.max(0, p.hp), maxHp: s.hp, mana: p.mana, maxMana: s.mana, gold: p.gold, qp: p.qp, potions: p.potions, pose: p.pose, tag: r.tag,
+      name: p.name, shown: this.shown(p), race: breed(p), cls: calling(p, ' / '), level: p.level, xp: p.xp, hp: Math.max(0, p.hp), maxHp: s.hp, mana: p.mana, maxMana: s.mana, gold: p.gold, qp: p.qp, potions: p.potions, pose: p.pose, tag: r.tag,
       room: r.name, area: a.name, areaId: a.id, art: p.opt.art !== false, exits: Object.keys(r.ex), foe: p.foe ? { name: p.foe.name, hp: Math.max(0, p.foe.hp / (p.foe.isPlayer ? this.stats(p.foe).hp : p.foe.max)), lv: p.foe.lv || p.foe.level, tag: p.foe.isPlayer || p.foe.gladiator ? '' : threat(p, p.foe), n: this.foes(p).length, wind: !!p.foe.wind, guard: p.guard > 0, face: p.foe.isPlayer ? this.faceOf(p.foe) : p.foe.name, area: p.foe.area || a.id } : null, face: this.faceOf(p), sex: p.sex || '', limbo: p.limbo ? { s: p.limbo.s, n: p.limbo.n || 0, q: p.limbo.s === 'riddle' ? UNDEAD.RIDDLES[p.limbo.id][0] : '' } : null, spot: +r.id.split(':')[1],
       mobs: this.mobsIn(p.room).map(m => ({ name: m.name, lv: m.lv, boss: !!m.boss, tag: m.gladiator ? '' : threat(p, m) })), hint: this.hint(p), ask: p.ask ? { opts: p.ask.opts.map(o => plain(o[0])) } : null, go: !p.foe && p.quest ? { way: this.questWay(p), open: this.canArrive(p), kind: p.quest.kind || 'hunt', dig: p.quest.kind === 'treasure' && r.area === p.quest.area, accuse: p.quest.kind === 'mystery' && p.quest.heard.length === p.quest.wit.length } : null, quest: p.quest ? this.questText(p.quest) : '',
       map: a.rooms.map((q, k) => ({ x: q[0], y: q[1], id: a.id + ':' + k, name: q[2], tag: W.rooms[a.id + ':' + k].tag, here: a.id + ':' + k === r.id, seen: p.seen.includes(a.id + ':' + k) })),
@@ -705,7 +713,7 @@ const SPOTS = { town: W.start, plaza: W.start, home: W.start, mirrormere: W.star
 const CMD = {
   look(g, p, a) {
     if (!a) return g.look(p); const m = g.target(p, a); if (m) return CMD.consider(g, p, a);
-    const q = mate(g, a); if (q && q.room === p.room) return g.tell(p, `${g.shown(q)} is a level ${q.level} ${q.race} ${q.cls}${q.cls2 ? '/' + q.cls2 : ''}.\n` + Object.keys(q.eq).map(s => `  {D${s.padEnd(8)}{x ${g.itemText(q.eq[s])}`).join('\n'));
+    const q = mate(g, a); if (q && q.room === p.room) return g.tell(p, `${g.shown(q)} is a level ${q.level} ${breed(q)} ${calling(q)}.\n` + Object.keys(q.eq).map(s => `  {D${s.padEnd(8)}{x ${g.itemText(q.eq[s])}`).join('\n'));
     g.look(p);
   },
   kill(g, p, a) {
@@ -728,7 +736,7 @@ const CMD = {
   skills(g, p) { const sh = g.shorts(p); g.tell(p, '{CYour skills{x  {D(the yellow letters are the short form){x\n' + g.skills(p).map(k => `  ${k.known ? '{W' : '{D'}${String(k.lv).padStart(4)}  ${k.name.padEnd(20)}{Y${(Object.keys(sh).find(i => sh[i].name === k.name) || '').padEnd(4)}{D${{ hit: 'damage', open: 'damage, best as an opener', heal: 'heals', buff: 'strengthens you', area: 'hits everything here', panic: 'hits and frightens everything here', weak: 'weakens a foe', stun: 'stuns', dot: 'damage over time', drain: 'steals life', swing: 'always active' }[k.kind]}${k.cost ? `, ${k.cost}% mana` : ''}{x`).join('\n')); },
   score(g, p) {
     const s = g.stats(p), v = (n, x) => `  {D${n.padEnd(14)}{x${x}`;
-    g.tell(p, [`{C${g.shown(p)}{x, level ${num(p.level)} ${p.race} ${p.cls}${p.cls2 ? '/' + p.cls2 : ''}${p.mastery ? ' (master)' : ''}`, v('Health', `${num(p.hp)} of ${num(s.hp)}`), v('Mana', `${num(p.mana)} of ${num(s.mana)}`), v('Next level', Math.floor(p.xp) + '%'), v('Blow', `about ${num(s.swing)}, up to ${1 + s.extra.length} a round`), v('Hardest blow', p.top ? `${num(p.top)}, ${paintHit(DAMAGE[tierOf(p.top)][1].replace(/^.*\|(.*)\|.*$/, '$1'), tierOf(p.top))}{x` : 'none yet'), v('Critical', Math.round(s.crit) + '%'), v('Protection', `${Math.round(s.ward)}%, dodge ${Math.round(s.dodge)}%`), v('Gold', num(p.gold)), v('Beads', Object.keys(S.BEADS).filter(k => p.beads[k]).map(k => `${k} ${p.beads[k]}`).join(', ') || 'none yet. Victoria sells them: shop'), v('Quest points', `${num(p.qp)}, from ${p.questsDone} quests`), v('Kills', `${num(p.kills)}, deaths ${p.deaths}`), v('Battlefield', `streak ${p.streak}, best ${p.best}`), v('Conquered', `${Object.keys(p.slain).length} of ${W.AREAS.length} lakes`), v('Weapon', `${g.chaosName(p)}{x${p.chaos ? `, rank ${p.chaos.rank}` : ''}`), p.comp ? v('Companion', `${COMPANIONS[p.comp.k][0]}, ${p.comp.n} fights left`) : ''].filter(Boolean).join('\n'));
+    g.tell(p, [`{C${g.shown(p)}{x, level ${num(p.level)} ${breed(p)} ${calling(p)}${p.mastery ? ' (master)' : ''}`, v('Health', `${num(p.hp)} of ${num(s.hp)}`), v('Mana', `${num(p.mana)} of ${num(s.mana)}`), v('Next level', Math.floor(p.xp) + '%'), v('Blow', `about ${num(s.swing)}, up to ${1 + s.extra.length} a round`), v('Hardest blow', p.top ? `${num(p.top)}, ${paintHit(DAMAGE[tierOf(p.top)][1].replace(/^.*\|(.*)\|.*$/, '$1'), tierOf(p.top))}{x` : 'none yet'), v('Critical', Math.round(s.crit) + '%'), v('Protection', `${Math.round(s.ward)}%, dodge ${Math.round(s.dodge)}%`), v('Gold', num(p.gold)), v('Beads', Object.keys(S.BEADS).filter(k => p.beads[k]).map(k => `${k} ${p.beads[k]}`).join(', ') || 'none yet. Victoria sells them: shop'), v('Quest points', `${num(p.qp)}, from ${p.questsDone} quests`), v('Kills', `${num(p.kills)}, deaths ${p.deaths}`), v('Battlefield', `streak ${p.streak}, best ${p.best}`), v('Conquered', `${Object.keys(p.slain).length} of ${W.AREAS.length} lakes`), v('Weapon', `${g.chaosName(p)}{x${p.chaos ? `, rank ${p.chaos.rank}` : ''}`), p.comp ? v('Companion', `${COMPANIONS[p.comp.k][0]}, ${p.comp.n} fights left`) : ''].filter(Boolean).join('\n'));
   },
   inventory(g, p) { g.tell(p, `{CYou carry{x {Y${num(p.gold)} gold{x, ${p.potions} healing potion${p.potions === 1 ? '' : 's'}\n` + (p.inv.length ? p.inv.map(i => `  ${g.itemText(i)}${g.better(p, i) ? ' {G(better){x' : ''}`).join('\n') : '  nothing else')); },
   equipment(g, p) { g.tell(p, `{CYou are holding{x\n  ${g.chaosName(p)} {D(${p.chaos ? `rank ${p.chaos.rank}` : 'asleep'}){x\n{CYou are wearing{x\n` + Object.keys(SLOTS).map(s => `  {D${s.padEnd(8)}{x ${p.eq[s] ? g.itemText(p.eq[s]) : '{Dnothing{x'}`).join('\n')); },
@@ -794,9 +802,9 @@ const CMD = {
   },
   choose(g, p, a) {
     const [w, c] = a.toLowerCase().split(/\s+/); if (p.level < 100) return g.tell(p, 'At level 100 you will choose: master one class, or learn a second. See {Whelp level100{x.'); if (p.mastery || p.cls2) return g.tell(p, 'Your path is already chosen.');
-    if (w === 'single') { p.mastery = true; g.tell(p, `{YYou are now a master ${p.cls}.{x +20% damage, +15% health.`); }
-    else if (w === 'dual' && Object.hasOwn(CLASSES, c || '') && c !== p.cls) { p.cls2 = c; g.tell(p, `{YYou are now a ${p.cls} and a ${c}.{x You know every ${c} skill up to your level.`); }
-    else return g.tell(p, `{Wchoose single{x: +20% damage and +15% health.\n{Wchoose dual <class>{x: all the skills of a second class. Pick from ${Object.keys(CLASSES).filter(k => k !== p.cls).join(', ')}.\n{RThis cannot be undone.{x`);
+    if (w === 'single') { p.mastery = true; g.tell(p, `{YYou are now a master ${cap(p.cls)}.{x +20% damage, +15% health.`); }
+    else if (w === 'dual' && Object.hasOwn(CLASSES, c || '') && c !== p.cls) { p.cls2 = c; g.tell(p, `{YYou are now a ${cap(p.cls)} and a ${cap(c)}.{x You know every ${cap(c)} skill up to your level.`); }
+    else return g.tell(p, `{Wchoose single{x: +20% damage and +15% health.\n{Wchoose dual <class>{x: all the skills of a second class. Pick from ${Object.keys(CLASSES).filter(k => k !== p.cls).map(cap).join(', ')}.\n{RThis cannot be undone.{x`);
     g.save(p); if (p.xp >= 99) g.gain(p, 1);
   },
   weapon(g, p) {
@@ -835,7 +843,7 @@ const CMD = {
     if (p.gold < c) return g.tell(p, `That costs ${num(c)} gold.`); p.gold -= c; p.comp = { k, n: 40 }; g.tell(p, `{y${COMPANIONS[k][0]} finishes a drink and falls in beside you.{x`);
   },
   affects(g, p) { const k = Object.keys(p.fx); g.tell(p, ['  Victoria\'s blessing, always: +10% damage and protection', ...k.map(x => `  ${x}, ${p.fx[x].t} seconds`)].join('\n')); },
-  who(g, p) { g.tell(p, '{COn the lakes now{x\n' + g.players.map(q => `  [${String(q.level).padStart(4)}] ${g.shown(q)}  {D${q.race} ${q.cls}${q.cls2 ? '/' + q.cls2 : ''}{x`).join('\n')); },
+  who(g, p) { g.tell(p, '{COn the lakes now{x\n' + g.players.map(q => `  [${String(q.level).padStart(4)}] ${g.shown(q)}  {D${breed(q)} ${calling(q)}{x`).join('\n')); },
   say(g, p, a) { if (!a) return g.tell(p, 'Say what?'); g.tell(p, `{gYou say, "${a}"{x`); g.room(p, `{g${p.name} says, "${a}"{x`); if (p.jack && /\bjack\b/i.test(a)) g.jackTalk(p, a); else if (p.vic && p.vic.on && (g.here(p).length === 1 || /\bvic(toria)?\b/i.test(a))) g.talk(p, a); },
   victoria(g, p, a) {
     if (!a) return g.tell(p, `{WVictoria{x is ${p.vic.on ? 'at your side' : 'waiting at the temple'}. You are ${V.bond(p.vic.bond)}.\nTalk to her with {Wv <anything>{x. She understands requests such as {Wheal me{x, {Wtake me to the forge{x, {Wwait here{x, {Wcome{x, {Wbe quiet{x and {Wtalk more{x.`);
@@ -846,8 +854,8 @@ const CMD = {
     g.tell(p, `{gYou say to Jack, "${a}"{x`); g.jackTalk(p, a);
   },
   reborn(g, p, a) {
-    const w = a.toLowerCase().split(/\s+/), sex = w.some(x => /^(f|female|woman|girl)$/.test(x)) ? 'f' : w.some(x => /^(m|male|man|boy)$/.test(x)) ? 'm' : '', race = Object.keys(RACES).find(r => w.some(x => x.length > 2 && r.startsWith(x))); if (p.foe) return g.tell(p, 'Not while fighting!');
-    if (!race && !sex) return g.tell(p, `You are ${/^[aeiou]/.test(p.race) ? 'an' : 'a'} ${p.race}${p.sex ? p.sex === 'm' ? ', a man' : ', a woman' : ''}. Become somebody else, and keep all you earned: {Wreborn forsaken male{x, or {Wreborn elf female{x.\nRaces: ${Object.keys(RACES).join(', ')}.`); g.rebirth(p, race || p.race, sex || p.sex);
+    const w = a.toLowerCase().split(/\s+/), sex = w.some(x => /^(f|female|woman|girl)$/.test(x)) ? 'f' : w.some(x => /^(m|male|man|boy)$/.test(x)) ? 'm' : '', race = w.map(raceOf).find(Boolean); if (p.foe) return g.tell(p, 'Not while fighting!');
+    if (!race && !sex) return g.tell(p, `You are ${/^[aeiou]/.test(p.race) ? 'an' : 'a'} ${breed(p)}${p.sex ? p.sex === 'm' ? ', a man' : ', a woman' : ''}. Become somebody else, and keep all you earned: {Wreborn unliving male{x, or {Wreborn elf female{x.\nRaces: ${Object.keys(RACES).map(cap).join(', ')}.`); g.rebirth(p, race || p.race, sex || p.sex);
   },
   pray(g, p) {
     if (p.foe) return g.tell(p, 'Not while fighting!'); if (!p.jack.down) { g.tell(p, 'You say a quiet word to the lake. It seems pleased.'); return; } if (p.pose === 'praying') return g.tell(p, `You are praying. ${PRAYER - p.jack.pray} seconds to go.`);
@@ -894,7 +902,7 @@ const CMD = {
   }
 };
 
-const api = { ARMS, S, Game, W, RACES, CLASSES, RANKS, COLOURS, ORBS, SLOTS, F, CMD, SHORT, SOCIAL, COMPANIONS, RARE, meldCost, meldCap, plain, validName, newName, DAMAGE, CHAOTIC, tierOf, paintHit, paintNum, PRAYER, MAX, UNDEAD };
+const api = { ARMS, S, Game, W, RACES, CLASSES, RANKS, COLOURS, ORBS, SLOTS, F, CMD, SHORT, SOCIAL, COMPANIONS, RARE, meldCost, meldCap, plain, validName, newName, DAMAGE, CHAOTIC, tierOf, paintHit, paintNum, PRAYER, MAX, UNDEAD, renew, raceOf, breed, calling };
 Object.assign(Game.prototype, UNDEAD.make({ W, rainbow, cap }));
 S.install(Game, CMD, { W, F, V, SLOTS, RARE, AFFIX, COLOURS, ORBS, num });
 const quests = Q.install(Game, CMD, { W, F, V, num, plain, cap, areaOf, FULL, SPOTS });

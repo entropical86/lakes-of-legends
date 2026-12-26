@@ -123,7 +123,7 @@ function terrier(l, x, y, z, o = {}) {
 F.Victoria = ['long', 'ice', [2, 3.2, 13, 'big'], 'smirk', 'hairwhite rays crown collar']; F.Death = ['skull', 'bone', [2, 4, 13, 'pit'], 'grin', 'hoodblue stars'];
 /* people and creatures from the quests */
 Object.assign(F, (typeof module !== 'undefined' && module.exports ? require('./quests.js') : root.LAKES_QUESTS).FACES);
-const RACE = { human: ['round', 'skin', [2, 3, 9, ''], 'smirk', ''], elf: ['long', 'skin', [2, 3.2, 10, ''], 'smirk', 'point hairgold'], dwarf: ['wide', 'skin', [2, 2.8, 9, 'mad'], 'line', 'beardfire'], halfling: ['round', 'skin', [2, 3.4, 6, ''], 'grin', 'round hairred'], troll: ['wide', 'green', [2, 2.6, 12, 'mad'], 'tusks', 'long'], lakeborn: ['long', 'cyan', [2, 3.4, 14, ''], 'smirk', 'fins'], forsaken: ['long', 'ash', [2, 3.4, 14, 'dead'], 'line', 'hairblack'] };
+const RACE = { human: ['round', 'skin', [2, 3, 9, ''], 'smirk', ''], elf: ['long', 'skin', [2, 3.2, 10, ''], 'smirk', 'point hairgold'], dwarf: ['wide', 'skin', [2, 2.8, 9, 'mad'], 'line', 'beardfire'], halfling: ['round', 'skin', [2, 3.4, 6, ''], 'grin', 'round hairred'], troll: ['wide', 'green', [2, 2.6, 12, 'mad'], 'tusks', 'long'], lakeborn: ['long', 'cyan', [2, 3.4, 14, ''], 'smirk', 'fins'], unliving: ['long', 'ash', [2, 3.4, 14, 'dead'], 'line', 'hairblack'] };
 const GARB = { warrior: 'viking', thief: 'mask hoodgreen', cleric: 'mitre', mage: 'hatwitch', psionicist: 'rays dotmark', lakewarden: 'leaf' };
 const HUE = { green: R.green, blue: R.blue, cyan: R.cyan, red: R.red, black: [0, 0, 8], grey: R.grey, white: R.bone, gold: R.gold, pink: R.pink, fire: R.fire };
 const BACK = { mirrormere: [0, 4, 6], reedmarsh: [0, 2, 3], willowwood: [0, 2], chapel: [0, 1, 3], mistmere: [0, 8, 3], tarn: [0, 1, 9], glass: [0, 1, 5], lyrennis: [0, 1, 3], embers: [0, 4, 6], blackwater: [0, 8, 4], frostmere: [0, 1, 9], starlake: [0, 1, 5], darkness: [0, 0, 5], firstwater: [1, 9, 13] };
@@ -268,7 +268,7 @@ function prayer(o, w = 80, h = 48) {
 const ARMS = typeof module !== 'undefined' && module.exports ? require('./weapons.js') : root.LAKES_ARMS;
 const weapon = (o, w = 160, h = 64) => ARMS.draw(o, w, Math.min(h, Math.round(w * .4)), { Pic, R, BAY, clear, cl, seeded });
 function draw(o, w, h) {
-  switch (o.t) { case 'scene': return scene(o.id, w, h, o.seed || 0); case 'face': return face(o.name, o.area); case 'logo': return logo(w, h); case 'death': return death(); case 'scream': return banner('PSYCHIC', R.dusk, 'SCREAM'); case 'prayer': return prayer(o, w, h); case 'weapon': return weapon(o, w, h); case 'banner': return banner(o.s, R[o.ramp] || R.fire, o.sub); } return new Pic(2, 2);
+  switch (o.t) { case 'scene': return scene(o.id, w, h, o.seed || 0); case 'face': return face(o.name, o.area); case 'logo': return logo(w, h); case 'death': return death(); case 'scream': return banner('BANSHEE', R.dusk, 'SCREAM'); case 'prayer': return prayer(o, w, h); case 'weapon': return weapon(o, w, h); case 'banner': return banner(o.s, R[o.ramp] || R.fire, o.sub); } return new Pic(2, 2);
 }
 /* for telnet: two dots per character */
 const FG = [30, 34, 32, 36, 31, 35, 33, 37, 90, 94, 92, 96, 91, 95, 93, 97];
