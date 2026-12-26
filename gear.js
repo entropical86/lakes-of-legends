@@ -8,7 +8,7 @@ const STUFF = { reed: [0, 2, 6, 14, 15], willow: [0, 4, 6, 14, 15], verdigrised:
 const metal = n => { const k = Object.keys(STUFF).find(k => new RegExp('\\b' + k, 'i').test(n || '')); return STUFF[k] || [0, 8, 7, 7, 15]; };
 /* the cloth, leather or stone that belongs to each slot, so that no two look alike */
 const TINT = { shield: [0, 1, 9, 11], head: [4, 12, 14], body: [0, 3, 11, 15], arms: [0, 2, 10, 15], hands: [0, 5, 13, 15], waist: [0, 4, 12, 14], legs: [0, 1, 9, 11], feet: [0, 4, 6, 14], cloak: [0, 5, 5, 13, 15], neck: [0, 2, 10, 15], finger: [1, 9, 11, 15], light: [4, 12, 14, 15] };
-const GLOW = [[0, 0, 1, 8], [0, 0, 2, 10], [0, 1, 3, 11], [0, 5, 13, 14]], GOLD = [0, 6, 14, 15];
+const GLOW = [[0, 0, 8, 8], [0, 0, 2, 10], [0, 1, 3, 11], [0, 5, 13, 15]], GOLD = [0, 6, 14, 15];
 /* the lighter sort of each thing: [slot]: word */
 const SOFT = { shield: 'buckler', head: 'hood', body: 'jerkin', arms: 'sleeves', hands: 'gloves', waist: 'sash', legs: 'leggings', feet: 'sandals', cloak: 'mantle', neck: 'torc', finger: 'band', light: 'lamp' };
 
@@ -18,7 +18,7 @@ function icon(o, w, { Pic, clear, cl, seeded }) {
   const poly = (pts, ramp, a, b, c) => l.poly(pts.map(q => [q[0] * k, q[1] * k]), full ? ramp : [0, 8], a, b, c), ball = (x, y, a, b, ramp, s) => l.ball(x * k, y * k, Math.max(.8, a * k), Math.max(.8, b * k), full ? ramp : [0, 8], s), dot = (x, y, a, b, c) => l.dot(x * k, y * k, Math.max(.6, a * k), Math.max(.6, b * k), full ? c : 8), line = (a, b, c, d, col, t = 1) => l.line(a * k, b * k, c * k, d * k, full ? col : 8, Math.max(1, Math.round(t * k)));
   const both = g => { g(-1); g(1); }, gem = (x, y, z, ramp = T) => { ball(x, y, z + 1.3, z + 1.3, G); ball(x, y, z, z, ramp, 1.2); dot(x - z * .35, y - z * .4, z * .28, z * .28, 15); }, ring = (cx, cy, a, b, t, ramp, from = 0, to = 6.283) => { for (let q = from; q < to; q += .5 / (a * k + 1)) ball(cx + Math.cos(q) * a, cy + Math.sin(q) * b, t, t, ramp, 1.05); };
   /* the light behind it: a glow, and rays for what is rare */
-  const L = full && !o.r ? [0, 0, T[1] || 1, T[1] || 1] : GLOW[o.r || 0];
+  const L = GLOW[full ? o.r || 0 : 0];
   for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const X = x / k - 22, Y = y / k - 22, d = Math.hypot(X, Y) / 26, a = Math.atan2(Y, X), ray = o.r > 1 && full ? Math.max(0, Math.cos(a * (o.r > 2 ? 10 : 8) + f * .8)) * .34 : 0; p.mix(x, y, L, full ? .78 - d * .72 + ray * (1.15 - d) + (o.r ? .06 * Math.sin(f * 2) : 0) : .28 - d * .2); }
 
   if (o.s === 'shield') {
@@ -57,13 +57,13 @@ function icon(o, w, { Pic, clear, cl, seeded }) {
   }
   if (full) p.over(l); else l.px.forEach((v, i) => { if (v >= 0 && (i % w + (i / w | 0)) % 2) p.px[i] = v; });
   /* rare things sparkle */
-  if (full && o.r) for (let i = 0; i < o.r * 3; i++) { const x = (4 + r() * 36) * k, y = (4 + r() * 36) * k, on = Math.sin(f * 3 + i * 2.1); if (f && on < .2) continue; p.set(x, y, 15); if (o.r > 1) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.set(x + a, y + b, o.r > 2 ? i % 2 ? 14 : 13 : 11); }
+  if (full && o.r) for (let i = 0; i < o.r * 3; i++) { const x = (4 + r() * 36) * k, y = (4 + r() * 36) * k, on = Math.sin(f * 3 + i * 2.1); if (f && on < .2) continue; p.set(x, y, 15); if (o.r > 1) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.set(x + a, y + b, [8, 10, 11, 13][o.r]); }
   return p;
 }
 /* for telnet: the whole wardrobe on one sheet, four by three, each in a frame of its own colour */
 const ORDER = ['head', 'neck', 'cloak', 'body', 'arms', 'hands', 'finger', 'shield', 'waist', 'legs', 'feet', 'light'], EDGE = [7, 10, 11, 13];
 function sheet(o, w, tools) {
-  const c = w / 4 | 0, p = new tools.Pic(w, c * 3); ORDER.forEach((s, i) => { const x = i % 4 * c, y = (i / 4 | 0) * c, it = o.eq[s] || {}, q = icon({ s, n: it.n, r: it.r }, c, tools), e = it.n ? EDGE[it.r] : 8; q.px.forEach((v, j) => p.set(x + j % c, y + (j / c | 0), v)); for (let a = 0; a < c; a++) { const n = it.r > 2 && a % 4 > 1 ? 14 : e; for (const [X, Y] of [[a, 0], [a, c - 1], [0, a], [c - 1, a]]) p.set(x + X, y + Y, n); } }); return p;
+  const c = w / 4 | 0, p = new tools.Pic(w, c * 3); ORDER.forEach((s, i) => { const x = i % 4 * c, y = (i / 4 | 0) * c, it = o.eq[s] || {}, q = icon({ s, n: it.n, r: it.r }, c, tools), e = it.n ? EDGE[it.r] : 8; q.px.forEach((v, j) => p.set(x + j % c, y + (j / c | 0), v)); for (let a = 0; a < c; a++) { const n = it.r > 2 && a % 4 > 1 ? 15 : e; for (const [X, Y] of [[a, 0], [a, c - 1], [0, a], [c - 1, a]]) p.set(x + X, y + Y, n); } }); return p;
 }
 const api = { icon, sheet, ORDER };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LAKES_GEAR = api;

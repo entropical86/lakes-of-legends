@@ -244,7 +244,7 @@ add('gear', 'Gear and magic', 'Armour and items', 'Finding, wearing and comparin
 `Creatures drop gear about once in three kills, and you pick it up by yourself. Type ${c('wear all')} to put on the best of what you carry. "Better than yours" is shown in green.
 
 ${H('Your outfit on one screen')}
-Type ${c('equipment')}, ${c('eq')} or ${c('look self')}. Every piece has its picture, one to three stars for its quality, and a bar that compares it with your own level: {Rred{x is worn out, {Yyellow{x is getting old, {Ggreen{x is good, {Mpink{x is better than you deserve. The metal follows the name, so ember-forged things burn.
+Type ${c('equipment')}, ${c('eq')} or ${c('look self')}. Every piece has its picture, and its colour is its quality, here and everywhere in the game: {wgrey{x is common, {Ggreen{x is fine, {Ccyan{x is rare, {Mpink{x is epic. The bar compares it with your own level: a short one has been outgrown. What Victoria sells as "blessed" is common gear of your level. The metal follows the name, so ember-forged things burn.
 
 ${H('Slots')}
 ${Object.keys(SLOTS).join(', ')}. An empty slot costs you protection, so fill them all.

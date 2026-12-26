@@ -572,11 +572,11 @@ class Game {
   }
   wardrobe(p, q = p) {
     const o = this.gearOf(q, q === p); this.art(p, o); if (p.panels && p.opt.art !== false) return; /* the browser builds a whole screen of it */
-    const rule = c => shade(c.repeat(74), 'RYGCBM'), bar = f => { const n = Math.max(1, Math.min(8, Math.round(f * 8))); return `{${f < .6 ? 'R' : f < .9 ? 'Y' : f < 1.1 ? 'G' : 'M'}${'\u2588'.repeat(n)}{D${'\u2591'.repeat(8 - n)}`; };
-    const row = s => { const i = o.eq[s], t = `  {${i ? 'c' : 'D'}${s.padEnd(7)}`; if (!i) return `${t}{Dnothing at all`; return `${t}${shade(i.n, ['w', 'gG', 'cCW', '6521'][i.r])}${' '.repeat(Math.max(1, 47 - i.n.length))}${bar(i.fit)} {${['w', 'G', 'C', 'M'][i.r]}${num(i.l)}{x`; };
+    const rule = c => shade(c.repeat(74), 'RYGCBM'), bar = (f, r) => { const n = Math.max(1, Math.min(8, Math.round(f * 8))); return `{${'wGCM'[r]}${'\u2588'.repeat(n)}{D${'\u2591'.repeat(8 - n)}`; };
+    const row = s => { const i = o.eq[s], t = `  {${i ? 'c' : 'D'}${s.padEnd(7)}`; if (!i) return `${t}{Dnothing at all`; return `${t}${shade(i.n, ['w', 'gG', 'cC4', 'mM6'][i.r])}${' '.repeat(Math.max(1, 47 - i.n.length))}${bar(i.fit, i.r)} {${'wGCM'[i.r]}${num(i.l)}{x${i.fit < .6 ? ' {Rold{x' : ''}`; };
     this.tell(p, [rule('\u2580'), `  ${o.name}{x, ${o.who}`, `  {WIn your hands{x  ${o.armName}{x {D(${o.rank ? 'rank ' + o.rank : 'asleep'}){x`.replace('your', q === p ? 'your' : 'their'), rule('\u2500'), ...ARMOUR.map(row), rule('\u2500'), `  {CProtection{x ${o.ward}%   {CDodge{x ${o.dodge}%   {CCritical{x ${o.crit}%   {CHealth{x ${num(o.hp)}   {CMana{x ${num(o.mana)}`, ...(o.sum.length ? [`  {MFrom your finery:{x ${o.sum.join(', ')}`.replace('your', q === p ? 'your' : 'their')] : []), ...(o.own ? ['  ' + this.gearTip(o)] : []), rule('\u2584') + '{x'].join('\n'));
   }
-  gearTip(o) { return o.better ? `{GYou carry something better for ${o.better} of these: {Wwear all{x` : o.old && o.trader ? `{YYour weakest piece is your ${SLOTS[o.weak][0]}. Victoria can help: {Wshop{x` : '{GNothing here needs replacing. Look at you.{x'; }
+  gearTip(o) { const plainOnes = Object.values(o.eq).filter(i => !i.r).length; return o.better ? `{GYou carry something better for ${o.better} of these: {Wwear all{x` : o.old && o.trader ? `{YYour weakest piece is your ${SLOTS[o.weak][0]}. Victoria can help: {Wshop{x` : plainOnes && o.trader ? `{Y${plainOnes === 1 ? 'One piece is' : plainOnes + ' pieces are'} only common. Victoria sells fine, rare and epic: {Wshop{x` : '{GNothing here needs replacing. Look at you.{x'; }
   score(i) { return this.itemPower(i) * (1 + (i.a || []).length * RARE[i.r][3] / 60); }
   better(p, i) { return !p.eq[i.s] || this.score(i) > this.score(p.eq[i.s]); }
   give(p, i) {
