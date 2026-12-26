@@ -14,6 +14,7 @@ Plain JavaScript, with no libraries and nothing to install. The same engine runs
 - `disk.js` keeps characters in a save file in a folder you choose, when the game is opened as a file. `node build-local.js` puts the whole game in one file, handy to send to somebody.
 - `shop.js` holds Victoria's shop: beads, prices and the surprise box.
 - `weapons.js` holds the six weapons of Eternal Chaos: their names, their lore and how they are drawn.
+- `site/` is the website. It runs the game's own files, so it follows your changes by itself. `node site/build.js` puts it together in `dist/`, with the game in `dist/play/`, and GitHub publishes that after every change to main. After a change to faces, names or the game screen, run `node site/capture.js` (needs Playwright) for new still pictures.
 - `engine.js` starts with races, classes, skills and ranks. `F` holds the balance formulas,
   and `DAMAGE` the ladder of damage words up to CHAOTIC.
 
