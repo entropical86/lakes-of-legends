@@ -144,6 +144,7 @@ canvas.glow{image-rendering:auto}#cover canvas{height:clamp(200px,min(31vw,36vh)
 <script src="weapons.js"></script>
 <script src="unliving.js"></script>
 <script src="art.js"></script>
+<script src="book.js"></script>
 <script src="glow.js"></script>
 <script src="help.js"></script>
 <script src="engine.js"></script>
@@ -156,44 +157,48 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const RGB = A.PAL.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
 function paint(o, c, w, h) { const p = A.draw(o, w, h); c.width = p.w; c.height = p.h; const x = c.getContext('2d'), d = x.createImageData(p.w, p.h); for (let i = 0; i < p.px.length; i++) { const q = RGB[Math.max(0, p.px[i])]; d.data[i * 4] = q[0]; d.data[i * 4 + 1] = q[1]; d.data[i * 4 + 2] = q[2]; d.data[i * 4 + 3] = 255; } x.putImageData(d, 0, 0); return c; }
 const canvas = () => document.createElement('canvas'), ACC = { mirrormere: '#ffff55', reedmarsh: '#55ff55', willowwood: '#55ff55', chapel: '#55ffff', mistmere: '#d0d0d0', tarn: '#8f9bff', glass: '#55ffff', lyrennis: '#55ffff', embers: '#ff7a55', blackwater: '#c8a060', frostmere: '#8fdcff', starlake: '#ff7bff', darkness: '#b06bff', firstwater: '#ffff55' };
-/* living pictures: glow.js draws them on the graphics card, paint() is what shows without one */
-const calm = matchMedia('(prefers-reduced-motion:reduce)'); let G = null; const lively = new Set(), mouse = { x: innerWidth / 2, y: innerHeight / 3 }; try { G = window.LAKES_GLOW?.open(document); } catch {}
+/* living pictures: glow.js draws them on the graphics card (G). Without one, or with an old one, S shows them from a flipbook made beforehand */
+const calm = matchMedia('(prefers-reduced-motion:reduce)'); const GLOW = window.LAKES_GLOW, G = GLOW.keep(document), S = GLOW.flip(document, window.LAKES_BOOK), lively = new Set(), mouse = { x: innerWidth / 2, y: innerHeight / 3 };
 addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
 function glow(c, o, fps = 20) { c.glow = Object.assign(o, { fps, at: 0, done: '' }); lively.add(c); return c; }
 /* a picture from art.js: heads we have sculpted become 3D, all others come alive in their own way */
 function show(o, c, w, h, fps) {
-  if (o.t === 'face' && window.LAKES_GLOW?.who(o.name)) { paint(o, c, w, h); return glow(c, { kind: 'bust', name: o.name, aim: [0, 0], look: true }); }
-  if (!G) { paint(o, c, w, h); return c; } const image = paint(o, c.glow?.image || canvas(), w, h); if (!c.glow) { c.width = image.width; c.height = image.height; c.getContext('2d').drawImage(image, 0, 0); } if (c.glow?.image) { c.glow.stale = true; c.glow.done = ''; return c; } return glow(c, { kind: 'pic', image, live: o.t === 'face', stale: true }, fps);
+  if (o.t === 'face' && GLOW.who(o.name)) { if (S.ready() && !S.has({ kind: 'bust', name: o.name })) paint(o, c, w, h); else if (!c.glow) { c.width = 160; c.height = 120; } return glow(c, { kind: 'bust', name: o.name, aim: [0, 0], look: true }); }
+  const image = paint(o, c.glow?.image || canvas(), w, h); if (!c.glow) { c.width = image.width; c.height = image.height; c.getContext('2d').drawImage(image, 0, 0); } if (c.glow?.image) { c.glow.stale = true; c.glow.done = ''; return c; } return glow(c, { kind: 'pic', image, live: o.t === 'face', stale: true }, fps);
 }
-let slow = 1, beat = 0, pace = 16, loading = false, falls = 0; const tried = !!G;
+let slow = 1, beat = 0, pace = 16, loading = false;
 function shine(now) {
   requestAnimationFrame(shine); if (document.hidden) { beat = 0; return; } if (beat) pace += (Math.min(400, now - beat) - pace) * .05; beat = now; slow = Math.min(5, Math.max(1, pace / 30)); /* a slow computer gets fewer pictures a second */
-  if (!G) return; if (G.isLost()) { G = null; if (++falls < 3) setTimeout(() => { try { G = window.LAKES_GLOW.open(document); } catch {} }, 1500); return; } if (loading) return;
-  const due = []; for (const c of lively) { if (!c.isConnected) { lively.delete(c); continue; } const g = c.glow; if (now - g.at >= 1000 * slow / g.fps - 4) due.push(c); }
+  if (loading) return;
+  const due = []; for (const c of lively) { if (!c.isConnected) { lively.delete(c); continue; } const g = c.glow; if (now - g.at >= 1000 * slow / (G.up() ? g.fps : Math.min(15, g.fps)) - 4) due.push(c); }
   due.sort((a, b) => a.glow.at - b.glow.at); const t0 = performance.now(), dpr = Math.min(2, devicePixelRatio || 1);
   for (const c of due) {
     if (performance.now() - t0 > 9) break; const g = c.glow, b = c.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > innerHeight) { g.at = now; continue; }
     const W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr), px = Math.max(1, Math.round((g.px || (W / dpr > 1100 ? 5 : W / dpr > 560 ? 4 : W / dpr > 190 ? 3 : 2)) * dpr)), key = [W, H, px, g.name, g.kind].join(); if (calm.matches && g.done === key) { g.at = now; continue; }
     if (g.look && !calm.matches) { const k = .18, x = Math.max(-1, Math.min(1, (mouse.x - b.left - b.width / 2) / 700)), y = Math.max(-1, Math.min(1, (mouse.y - b.top - b.height / 2) / 600)); g.aim[0] += (-x * .36 - g.aim[0]) * k; g.aim[1] += (y * .2 - g.aim[1]) * k; }
-    if (g.kind === 'lake' && g.of !== key) { g.of = key; g.image = window.LAKES_GLOW.letters(document, Math.ceil(W / px), Math.ceil(H / px)); } if (g.step && !calm.matches) g.step(g, now);
-    g.fresh = g.stale; if (G.draw(g, c, W, H, px, calm.matches ? 4 : now / 1000 % 3600)) { g.stale = false; g.at = now; g.done = key; c.classList.add('glow'); } else { g.at = now - 1000 / g.fps + 120; c.classList.toggle('glow', false); }
+    if (g.kind === 'lake' && g.of !== key) { g.of = key; g.image = GLOW.letters(document, Math.ceil(W / px), Math.ceil(H / px)); } if (g.step && !calm.matches) g.step(g, now);
+    g.fresh = g.stale; if (G.draw(g, c, W, H, px, calm.matches ? 4 : now / 1000 % 3600)) { g.stale = false; g.at = now; g.done = key; c.classList.add('glow'); continue; }
+    /* a picture that stands still is drawn once, and again when something changes */
+    if (g.kind === 'pic' && g.still === key && !g.stale && !(g.hurt && g.hurt[0] > 0) && !g.gone && !g.struck) { g.at = now; continue; }
+    if (S.draw(g, c, W, H, px, calm.matches ? 4 : now / 1000 % 3600)) { g.stale = false; g.at = now; g.done = key; g.still = key; g.struck = !!(g.hurt && g.hurt[0] > 0 || g.gone); c.classList.add('glow'); } else g.at = now - 1000 / g.fps + 120;
   }
 }
 requestAnimationFrame(shine);
-function cover() { const w = $('start').clientWidth || innerWidth, big = w > 700; if (G && $('cover').firstChild) return; $('cover').replaceChildren(glow(paint({ t: 'logo' }, canvas(), big ? 300 : 96, big ? 84 : 56), { kind: 'lake' }, 24)); }
+function cover() { const w = $('start').clientWidth || innerWidth, big = w > 700; if ($('cover').firstChild) return; const c = canvas(); c.width = big ? 300 : 96; c.height = big ? 84 : 56; $('cover').replaceChildren(glow(c, { kind: 'lake' }, 24)); }
 const tint = v => document.documentElement.style.setProperty('--acc', ACC[v.limbo ? 'darkness' : v.areaId]); /* every lake has its own colour */
 /* gets every moving picture ready before the game starts, with a bar. It never keeps you out: there is a button after
    four seconds, it steps aside by itself when nothing happens for a while, and the rest is then prepared during play */
 function preload() {
-  const t0 = performance.now(); let n = -1, moved = t0, shut = !G; const bar = $('track'), close = () => { shut = true; loading = false; $('loading').hidden = true; }; loading = !shut; $('loading').hidden = shut; $('skip').onclick = close;
+  const t0 = performance.now(); let n = -1, moved = t0, shut = !G.up(), judged = false; const bar = $('track'), close = () => { shut = true; loading = false; $('loading').hidden = true; }; loading = !shut; $('loading').hidden = shut; $('skip').onclick = close;
   const note = s => { $('gpu').hidden = !s; $('gpu').textContent = s; };
   const go = () => {
-    if (!G) { close(); return note(falls > 2 || !tried ? 'You see the simple pictures: ' + (tried ? 'the graphics card stopped drawing the moving ones. Restart Chrome to try again.' : 'this browser has no access to the graphics card. In Chrome: Settings, System, "Use graphics acceleration when available", then Relaunch.') : '') || setTimeout(() => { if (G) go(); else note('You see the simple pictures: the graphics card stopped drawing the moving ones. Restart Chrome to try again.'); }, 4000); }
-    const p = G.preload(), now = performance.now(), pct = Math.round(100 * p.done / p.all); if (p.done !== n) { n = p.done; moved = now; }
+    const p = G.preload(), now = performance.now(); if (p && p.done < p.all) setTimeout(go, shut ? 250 : 40);
+    if (p && !judged) { const off = S.off(G); if (off >= 0) { judged = true; if (off > 1.5) G.stop(); } } /* a card that draws faces wrong */
+    if (!p) return close();
+    const pct = Math.round(100 * p.done / p.all); if (p.done !== n) { n = p.done; moved = now; }
     bar.firstChild.style.width = pct + '%'; bar.setAttribute('aria-valuenow', pct); $('loadnote').textContent = `Preparing the pictures: ${p.done} of ${p.all}` + (now - t0 > 6000 ? '. The first time takes longest.' : ''); $('skip').hidden = now - t0 < 4000;
-    if (p.done >= p.all) { close(); return note(p.bad ? `${p.bad} of the ${p.all} moving pictures do not work on this graphics card, so those stay simple. It says: ${G.why()}` : ''); }
+    if (p.done >= p.all) { if (!shut) close(); return note(p.bad ? `${p.bad} of the ${p.all} moving pictures do not work on this graphics card, so those come from the flipbook. It says: ${G.why()}` : ''); }
     if (!shut && now - moved > 25000) close(); if (shut) note(`The moving pictures are still being prepared: ${p.done} of ${p.all}. You can already play.`);
-    setTimeout(go, shut ? 250 : 40);
   }; go();
 }
 preload();
@@ -260,9 +265,13 @@ $('cout').onclick = async () => {
   t.value = JSON.stringify({ game: 'Lakes of Legends', characters: o }); t.focus(); t.select(); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch { try { ok = document.execCommand('copy'); } catch {} } $('cnote').textContent = ok ? 'Copied. Paste it in a message to yourself.' : 'The text is selected: press Ctrl+C to copy it.';
 };
 $('cin').onclick = () => {
-  let o; try { o = JSON.parse($('ctext').value.trim()).characters; } catch {} const say = s => { $('cnote').textContent = s; }, got = [], old = []; if (!o || typeof o !== 'object') return say('That is not a complete character text. Copy all of it again.');
-  for (const e of Object.values(o)) { const d = e?.data; L.renew(d); if (!d || typeof d.name !== 'string' || !L.validName(d.name) || !Object.hasOwn(L.RACES, d.race) || !Object.hasOwn(L.CLASSES, d.cls) || !(d.level >= 1)) continue; const k = d.name.toLowerCase(), n = { stamp: +e.stamp || 1, data: d }; if (store[k]?.data && !newer(n, store[k])) { old.push(d.name); continue; } if (!store[k]?.data) n.stamp = Math.max(n.stamp, (store[k]?.stamp || 0) + 1); store[k] = n; push(k); got.push(d.name); }
-  keep(); disk?.write(store); chars(); say(got.length ? `Loaded: ${got.join(', ')}. You find them at the top.` : old.length ? `${old.join(', ')}: the one on this computer is just as new, or newer.` : 'There is no character in that text.'); if (got.length) $('ctext').value = '';
+  let o; try { o = JSON.parse($('ctext').value.trim()).characters; } catch {} const say = s => { $('cnote').textContent = s; }, got = [], old = [], both = []; if (!o || typeof o !== 'object') return say('That is not a complete character text. Copy all of it again.');
+  for (const e of Object.values(o)) { const d = e?.data; L.renew(d); if (!d || typeof d.name !== 'string' || !L.validName(d.name) || !Object.hasOwn(L.RACES, d.race) || !Object.hasOwn(L.CLASSES, d.cls) || !(d.level >= 1)) continue; const k = d.name.toLowerCase(), had = store[k]?.data, at = Math.max(Date.now(), (store[k]?.stamp || 0) + 1);
+    /* two characters with one name: nobody is lost, the one with the highest level keeps the name */
+    if (had && JSON.stringify(had) === JSON.stringify(d)) { old.push(d.name); continue; } let keeps = d;
+    if (had) { const lower = had.level > d.level ? d : had; keeps = lower === d ? had : d; let q = ''; for (let n = 0; !q || !L.validName(q) || store[q.toLowerCase()]?.data; n++) q = d.name.slice(0, 11 - (n ? 1 : 0)) + 'Old' + (n ? String.fromCharCode(96 + n) : ''); store[q.toLowerCase()] = { stamp: at, data: Object.assign({}, lower, { name: q }) }; push(q.toLowerCase()); both.push(`${d.name} (level ${keeps.level}) and ${q} (level ${lower.level})`); }
+    store[k] = { stamp: at, data: keeps }; push(k); got.push(d.name); }
+  keep(); disk?.write(store); chars(); say(got.length ? `Loaded: ${got.join(', ')}. You find them at the top.${both.length ? ` The name was taken, so both are kept: ${both.join('; ')}.` : ''}` : old.length ? `${old.join(', ')}: already here, exactly the same.` : 'There is no character in that text.'); if (got.length) $('ctext').value = '';
 };
 $('name').onkeydown = e => { if (e.key === 'Enter') $('begin').click(); };
 chars();
@@ -305,9 +314,9 @@ function meetVictoria(p) {
 /* Banshee Scream: for three seconds it is everywhere */
 let wail = 0;
 function scream() {
-  if (me && me.opt && me.opt.art === false) return; const c = $('scream'), t0 = wail = performance.now(), LONG = 3300; c.hidden = false; c.glow = null; const still = calm.matches || !G; if (still) { lively.delete(c); paint({ t: 'scream' }, c); c.style.cssText = 'inset:auto 0 auto 50%;top:20%;width:min(700px,90vw);height:auto;transform:translateX(-50%)'; setTimeout(() => { if (wail === t0) c.hidden = true; }, 2200); return; }
-  c.style.cssText = ''; c.width = c.height = 1; const px = innerWidth > 1100 ? 6 : 4, d = Math.min(2, devicePixelRatio || 1); glow(c, { kind: 'scream', px, age: 0, image: window.LAKES_GLOW.shout(document, Math.ceil(innerWidth * d / Math.round(px * d)), Math.ceil(innerHeight * d / Math.round(px * d))) }, 24); let first = 0;
-  c.glow.step = (g, now) => { if (!first && c.classList.contains('glow')) first = now; g.age = first ? Math.min(1, (now - first) / LONG) : .02; c.style.opacity = first ? Math.min(.94, Math.min(now - first, LONG - (now - first)) / 260) : 0; if (g.age >= 1 || now - t0 > 6000) { c.hidden = true; lively.delete(c); } }; c.classList.remove('glow');
+  if (me && me.opt && me.opt.art === false) return; const c = $('scream'), t0 = wail = performance.now(), LONG = 3300; c.hidden = false; c.glow = null; const still = calm.matches; if (still) { lively.delete(c); if (!S.draw({ kind: 'scream', age: .4 }, c, 700, 336, 3, 4)) paint({ t: 'scream' }, c); c.style.cssText = 'inset:auto 0 auto 50%;top:20%;width:min(700px,90vw);height:auto;transform:translateX(-50%)'; setTimeout(() => { if (wail === t0) c.hidden = true; }, 2200); return; }
+  c.style.cssText = ''; c.width = c.height = 1; const px = innerWidth > 1100 ? 6 : 4, d = Math.min(2, devicePixelRatio || 1); glow(c, { kind: 'scream', px, age: 0, image: GLOW.shout(document, Math.ceil(innerWidth * d / Math.round(px * d)), Math.ceil(innerHeight * d / Math.round(px * d))) }, 24); let first = 0;
+  c.glow.step = (g, now) => { if (!first && c.classList.contains('glow')) first = now; g.age = first ? Math.min(1, (now - first) / LONG) : .02; c.style.opacity = first ? Math.min(.94, Math.min(now - first, LONG - (now - first)) / 260) : 0; c.style.transform = first && !G.up() ? `scale(${1.06 + .05 * Math.sin((now - first) / 70)})` : ''; if (g.age >= 1 || now - t0 > 6000) { c.hidden = true; lively.delete(c); } }; c.classList.remove('glow');
 }
 /* the prayer for Jack, a minute of candlelight; and the minute in which an Unliving thinks about why they exist */
 let vigil = null, own = '';
@@ -322,7 +331,7 @@ function show2(v, j) {
 function vigilFrame(now) {
   if (!vigil || !me) return; const el = $('prayer'), up = vigil.rise ? (now - vigil.rise) / 1000 : 0; if (up > 6) { vigil = null; el.hidden = true; log.style.paddingTop = ''; log.scrollTop = log.scrollHeight; return; }
   if (!el.hidden && now - (vigil.last || 0) > (calm.matches ? 950 : 75)) { vigil.last = now; const px = el.clientWidth > 700 ? 4 : 2, p = vigil.rise ? 1 : Math.min(1, (vigil.pray + Math.min(1, (now - vigil.at) / 1000)) / (vigil.mind ? L.UNDEAD.MIND : L.PRAYER)), c = el.querySelector('canvas'), ri = vigil.rise ? calm.matches ? 1 : Math.min(1, .01 + up / 3.4) : 0;
-    if (vigil.mind && G) { if (c.glow?.kind !== 'mind') { paint({ t: 'prayer', mind: true, p }, c, 160, 90); c.glow = null; glow(c, { kind: 'mind' }, 24); } c.glow.pr = p; c.glow.ri = calm.matches ? 0 : ri; if (calm.matches) c.glow.done = ''; return requestAnimationFrame(vigilFrame); } if (c.glow?.kind === 'mind') c.glow = null;
+    if (vigil.mind && G.up()) { if (c.glow?.kind !== 'mind') { paint({ t: 'prayer', mind: true, p }, c, 160, 90); c.glow = null; glow(c, { kind: 'mind' }, 24); } c.glow.pr = p; c.glow.ri = calm.matches ? 0 : ri; if (calm.matches) c.glow.done = ''; return requestAnimationFrame(vigilFrame); } if (c.glow?.kind === 'mind') c.glow = null;
     show({ t: 'prayer', mind: vigil.mind, p, f: calm.matches ? 0 : (now - vigil.t0) / 1000, rise: vigil.rise ? calm.matches ? 1 : Math.min(1, .01 + up / 2.4) : 0, vic: me.vic.on }, c, Math.ceil(el.clientWidth / px), Math.ceil(el.clientHeight / px)); }
   requestAnimationFrame(vigilFrame);
 }

@@ -10,7 +10,7 @@ const save = (f, url) => fs.writeFileSync(path.join(out, f), Buffer.from(url.spl
   await p.goto(at); await p.evaluate(() => {
     const L = LAKES, g = new L.Game(), race = Object.keys(L.RACES).find(k => /cannot die/i.test(L.RACES[k].blurb));
     const d = Object.assign(g.create('Nyx', race, 'psionicist', 'f'), { level: 1001, mastery: true, rank: 8, born: 2, room: 'firstwater:3', gold: 812345, qp: 900, might: 50, vigour: 50, met: Object.keys(LAKES_ART.faces), beads: { strength: 60, life: 60, spirit: 40 }, chaos: { held: true, rank: 100, melds: { crimson: 60, azure: 25, verdant: 25, golden: 60, umbral: 30 } }, vic: { on: true, talk: 0, bond: 1000, mem: [], grace: 100, queen: 1 }, jack: { hp: 1, down: false, pray: 0 } });
-    localStorage.setItem('lakes.turn', '-'); localStorage.setItem('lakes.v1', JSON.stringify({ nyx: { stamp: Date.now(), data: d } }));
+    localStorage.setItem('lakes.pictures', 'live'); localStorage.setItem('lakes.turn', '-'); localStorage.setItem('lakes.v1', JSON.stringify({ nyx: { stamp: Date.now(), data: d } }));
   });
   await p.reload(); await p.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 120000 });
   /* the faces the website shows before the graphics card is ready */

@@ -162,4 +162,9 @@ const J = require('../victoria.js').JACK, jt = JSON.stringify([J.LINES, J.DOWN, 
   assert(/unliving/i.test(say(p, 'help forsaken'))); assert(/Banshee Scream/.test(say(p, 'help psychic scream'))); assert(/Wailing Queen/.test(say(p, 'help banshee queen'))); g.leave(p); }
 /* class and race names have a capital where people read them */
 { const p = hero('Capital', { race: 'unliving', cls: 'psionicist', sex: 'm', level: 100 }); assert(/Unliving Psionicist/.test(say(p, 'score'))); assert(/Unliving Psionicist/.test(say(p, 'who'))); say(p, 'choose dual mage'); assert.equal(p.cls2, 'mage'); const v = g.view(p); assert.equal(v.race + ' ' + v.cls, 'Unliving Psionicist / Mage'); g.leave(p); }
+/* the flipbook has every face; if this fails, run node test/book.js */
+{ const has = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../book.js'), 'utf8').replace(/^[^]*?LAKES_BOOK = /, '').replace(/;\s*$/, '')).names, { who } = require('../glow.js');
+  for (const f of ['Victoria', 'Jack', ...Object.keys(art.faces)]) if (who(f)) assert(has.includes(f), f); for (const r in RACES) for (const c of ['', ...Object.keys(CLASSES)]) for (const s of 'mf') assert(has.includes(`you:${r}:${c}:${s}`)); }
+/* old cards are known by what they can do, since the name may be that of another card */
+for (const [n, old] of [['ANGLE (Intel, Intel(R) HD Graphics 3000 Direct3D11 vs_4_1 ps_4_1, D3D11)', 1], ['ANGLE (Intel, Intel(R) HD Graphics 3000 Direct3D11 vs_5_0 ps_5_0, D3D11)', 0], ['ANGLE (NVIDIA, NVIDIA GeForce GT 555M Direct3D11 vs_5_0 ps_5_0, D3D11)', 0], ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)', 0], ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)', 1], ['Intel HD Graphics 3000 OpenGL Engine', 1], ['Apple GPU', 0]]) assert.equal(require('../glow.js').OLD.test(n), !!old, n);
 console.log('all features pass');

@@ -7,7 +7,9 @@ const cap = s => s[0].toUpperCase() + s.slice(1), num = n => Math.round(n).toLoc
 let calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- living pictures: glow.js draws those you can see ---------- */
-let G = null; try { G = GLOW.open(document); } catch {}
+const G = GLOW.keep(document); let S = GLOW.flip(document), asked = false;
+/* no graphics card, or an old one: then the flipbook of the game is fetched */
+function fetchBook() { if (asked) return; asked = true; const s = el('script'); s.src = 'play/book.js'; s.onload = () => { S = GLOW.flip(document, window.LAKES_BOOK); }; document.head.append(s); }
 const lively = new Set(), mouse = { x: innerWidth / 2, y: innerHeight / 3 };
 addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
 const eye = new IntersectionObserver(l => { for (const e of l) e.target.glow.seen = e.isIntersecting; }, { rootMargin: '80px' });
@@ -16,12 +18,12 @@ function live(c, o) { c.glow = Object.assign({ fps: 24, at: 0, done: '', seen: f
 function face(c, name, o) { c.style.backgroundImage = `url("${file(name)}")`; return live(c, Object.assign({ kind: 'bust', name, aim: [0, 0] }, o)); }
 const RGB = A.PAL.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
 function paint(o, c, w, h) { const p = A.draw(o, w, h); c.width = p.w; c.height = p.h; const x = c.getContext('2d'), d = x.createImageData(p.w, p.h); for (let i = 0; i < p.px.length; i++) { const q = RGB[Math.max(0, p.px[i])]; d.data.set([q[0], q[1], q[2], 255], i * 4); } x.putImageData(d, 0, 0); return c; }
-function drawing(c, o, w, h) { const image = paint(o, c.glow ? c.glow.image : el('canvas'), w, h); if (!G) { paint(o, c, w, h); return c; } if (c.glow) { c.glow.stale = true; c.glow.done = ''; return c; } return live(c, { kind: 'pic', image, stale: true }); }
+function drawing(c, o, w, h) { const image = paint(o, c.glow ? c.glow.image : el('canvas'), w, h); if (c.glow) { c.glow.stale = true; c.glow.done = ''; return c; } return live(c, { kind: 'pic', image, stale: true }); }
 let pace = 16, beat = 0;
 function shine(now) {
-  requestAnimationFrame(shine); if (beat) pace += (Math.min(400, now - beat) - pace) * .05; beat = now; if (!G || G.isLost()) return;
+  requestAnimationFrame(shine); if (beat) pace += (Math.min(400, now - beat) - pace) * .05; beat = now; const on = G.up(); if (!on) fetchBook();
   const slow = Math.min(5, Math.max(1, pace / 30)), dpr = Math.min(2, devicePixelRatio || 1), t0 = performance.now(), due = [];
-  for (const c of lively) { const g = c.glow; if (!c.isConnected) { eye.unobserve(c); lively.delete(c); } else if (g.seen && now - g.at >= 1000 * slow / g.fps - 4) due.push(c); }
+  for (const c of lively) { const g = c.glow; if (!c.isConnected) { eye.unobserve(c); lively.delete(c); } else if (g.seen && now - g.at >= 1000 * slow / (on ? g.fps : Math.min(15, g.fps)) - 4) due.push(c); }
   due.sort((a, b) => a.glow.at - b.glow.at);
   for (const c of due) {
     if (performance.now() - t0 > 9) break; const g = c.glow, w = c.clientWidth, W_ = Math.round(w * dpr), H = Math.round(c.clientHeight * dpr); if (!W_ || !H) { g.at = now; continue; }
@@ -29,7 +31,9 @@ function shine(now) {
     if (g.look && !calm) { const b = c.getBoundingClientRect(), k = .18, x = Math.max(-1, Math.min(1, (mouse.x - b.left - b.width / 2) / 700)), y = Math.max(-1, Math.min(1, (mouse.y - b.top - b.height / 2) / 600)); g.aim[0] += (-x * .36 - g.aim[0]) * k; g.aim[1] += (y * .2 - g.aim[1]) * k; }
     if (g.kind === 'lake' && g.of !== key) { g.of = key; g.image = GLOW.letters(document, Math.ceil(W_ / px), Math.ceil(H / px)); }
     if (g.step) g.step(g, now); g.fresh = g.stale;
-    if (G.draw(g, c, W_, H, px, calm ? 4 : now / 1000 % 3600)) { g.stale = false; g.at = now; g.done = key; } else g.at = now - 1000 / g.fps + 120;
+    if (G.draw(g, c, W_, H, px, calm ? 4 : now / 1000 % 3600)) { g.stale = false; g.at = now; g.done = key; continue; }
+    if (g.kind === 'pic' && g.still === key && !g.stale) { g.at = now; continue; }
+    if (S.draw(g, c, W_, H, px, calm ? 4 : now / 1000 % 3600)) { g.stale = false; g.at = now; g.done = g.still = key; } else g.at = now - 1000 / g.fps + 120;
   }
 }
 requestAnimationFrame(shine);

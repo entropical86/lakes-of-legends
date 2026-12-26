@@ -1,7 +1,7 @@
 /* Living pictures: scenes, portraits and weapons as glowing dots of light, drawn by the graphics card.
    Every picture is first drawn very small, one dot per pixel (a landscape, a sculpted 3D head, or a 16-colour
    picture from art.js), and then blown up into round dots whose size and glow follow the light.
-   Without WebGL, open() returns null and the page falls back to art.js. */
+   Without a (fast) graphics card the pictures come from the flipbook in book.js, which was made with this file. */
 (function (root) {
 'use strict';
 const HEAD = `precision highp float; uniform vec2 N; uniform float t; uniform sampler2D I;
@@ -313,7 +313,7 @@ function open(document) {
   }
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
-  const mid = tex(), fb = gl.createFramebuffer(), src = tex(); let size = '', of = null; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  const mids = new Map(), fb = gl.createFramebuffer(), src = tex(); let of = null, big = 0; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   function pass(g, u) { gl.useProgram(g.p); for (const n in u) { if (!(n in g.u)) g.u[n] = gl.getUniformLocation(g.p, n); const l = g.u[n], v = u[n]; if (l === null) continue; typeof v === 'number' ? gl.uniform1f(l, v) : gl['uniform' + v.length + 'fv'](l, v); } gl.drawArrays(gl.TRIANGLES, 0, 3); }
   /* draws one picture on a 2D canvas, W by H pixels in dots of px pixels; false when it cannot (yet).
      o: kind 'lake' (place, seed), 'bust' (name, aim) or 'pic' (image, live, fresh); hurt [flash, slash, angle, 0]; gone 0 to 1 */
@@ -325,9 +325,11 @@ function open(document) {
     else if (o.kind === 'scream') { g = prog('scream'); u = { age: o.age || 0 }; }
     else { g = prog('pic'); u = { kind: o.live ? 1 : 0, rimc: o.rim || [.3, .6, 1] }; }
     const d = prog('dots'); if (!g || !d) return false;
-    const w2 = w * px, h2 = h * px; if (cv.width < w2 || cv.height < h2) { cv.width = Math.max(cv.width, w2); cv.height = Math.max(cv.height, h2); }
+    const w2 = w * px, h2 = h * px; if (w2 * h2 * 4 > cv.width * cv.height) big = t; /* the canvas shrinks again after a large picture: every copy costs its whole size */
+    if (cv.width < w2 || cv.height < h2) { cv.width = Math.max(cv.width, w2); cv.height = Math.max(cv.height, h2); big = t; } else if (Math.abs(t - big) > 4) { cv.width = w2; cv.height = h2; big = t; }
     if (o.image && (o.fresh || of !== o.image)) { gl.bindTexture(gl.TEXTURE_2D, src); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, o.image); of = o.image; }
-    gl.bindTexture(gl.TEXTURE_2D, mid); if (size !== w + 'x' + h) { size = w + 'x' + h; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
+    if (o.raw) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.bindTexture(gl.TEXTURE_2D, src); pass(g, Object.assign(u, { N: [w, h], t, hurt: [0, 0, 0, 0] })); to.width = w; to.height = h; to.getContext('2d').drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h); return true; } /* for test/book.js */
+    let mid = mids.get(w + 'x' + h); if (mid) gl.bindTexture(gl.TEXTURE_2D, mid); else { if (mids.size > 23) { for (const m of mids.values()) gl.deleteTexture(m); mids.clear(); } mids.set(w + 'x' + h, mid = tex()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, mid, 0); gl.viewport(0, 0, w, h); gl.bindTexture(gl.TEXTURE_2D, src); pass(g, Object.assign(u, { N: [w, h], t, hurt: o.hurt || [0, 0, 0, 0] }));
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w2, h2); gl.bindTexture(gl.TEXTURE_2D, mid); pass(d, { N: [w, h], P: px, G: .3, X: o.gone || 0, t });
     if (to.width !== W) to.width = W; if (to.height !== H) to.height = H; to.getContext('2d').drawImage(cv, 0, cv.height - h2 + (h2 - H >> 1), W, H, 0, 0, W, H); return true;
@@ -336,14 +338,77 @@ function open(document) {
      Call it again and again until done is as high as all */
   const warm = new Set();
   function preload() {
-    let waiting = 0, asked = 0; if (lost) return { done: 0, all: ALL.length, bad: 0 };
-    for (const k of ALL) { const g = progs[k]; if (g && !g.ok) { prog(k); if (!g.ok) waiting++; } if (g && g.ok > 0 && !warm.has(k)) { warm.add(k); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, 1, 1); pass(g, { N: [1, 1] }); } }
+    let waiting = 0, asked = 0, fresh = 0; if (lost) return { done: 0, all: ALL.length, bad: 0 };
+    for (const k of ALL) { const g = progs[k]; if (g && !g.ok) { prog(k); if (!g.ok) waiting++; } if (g && g.ok > 0 && !warm.has(k) && !fresh) { fresh = 1; warm.add(k); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, 1, 1); pass(g, { N: [1, 1] }); } }
     for (const k of ALL) if (!progs[k] && waiting < 4 && asked < (par ? 4 : 1)) { prog(k); waiting++; asked++; }
-    const l = Object.values(progs); return { done: l.filter(g => g.ok).length, all: ALL.length, bad: l.filter(g => g.ok < 0).length };
+    const l = Object.values(progs); return { done: l.filter(g => g.ok).length - (fresh && l.every(g => g.ok) && l.length === ALL.length ? 1 : 0), all: ALL.length, bad: l.filter(g => g.ok < 0).length };
   }
   /* what went wrong, in the driver's own words */
   const why = () => { const g = Object.values(progs).find(g => g.ok < 0); return g ? (gl.getShaderInfoLog(g.fs) || gl.getProgramInfoLog(g.p) || 'no reason given').slice(0, 200) : ''; };
-  return { draw, preload, why, isLost: () => lost };
+  /* how long the card needs for one head, in milliseconds, once a head is ready; reading a pixel back waits for the drawing */
+  function speed() {
+    const g = Object.keys(progs).filter(k => k.startsWith('bust') && progs[k].ok > 0).map(k => progs[k])[0]; if (!g || lost) return 0; const u = Object.assign(who('you:human::m'), { aim: [0, 0], t: 4, N: [128, 96], hurt: [0, 0, 0, 0] }); delete u.C; delete u.beast; if (cv.width < 128 || cv.height < 96) { cv.width = 128; cv.height = 96; }
+    const px = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, 128, 96); pass(g, u); wait(); const t0 = performance.now(); for (let i = 0; i < 3; i++) pass(g, Object.assign(u, { t: 5 + i })); wait(); return Math.max(.01, (performance.now() - t0) / 3);
+  }
+  const dbg = gl.getExtension('WEBGL_debug_renderer_info'), card = String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''), close = () => { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); lost = true; };
+  return { draw, preload, why, speed, card, close, isLost: () => lost };
+}
+/* Decides who draws: the graphics card, or the flipbook below. Old chips are too slow for sculpted heads, and when a drawing takes
+   too long Windows restarts the graphics and Chrome locks the page out. So old chips, slow ones, and ones that stopped in the
+   last day leave the card alone. localStorage 'lakes.pictures' = 'live' or 'book' overrules it. */
+/* The name of a card can be wrong: a laptop with two cards may give the name of the other one. Its shader model (ps_4_1, ps_5_0) is right. */
+const OLD = /SwiftShader|Basic Render|llvmpipe|\bGMA\b|\bps_[34]_|HD Graphics [23]000(?!.*ps_5)/i, tooSlow = 8;
+function keep(document) {
+  const mem = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } }, want = mem.get('lakes.pictures'); let g = null, timed = want === 'live';
+  const stop = () => { if (g) { g.close(); g = null; } if (want !== 'live') mem.set('lakes.fell', Date.now()); };
+  if (want === 'live' || want !== 'book' && !(Date.now() - (+mem.get('lakes.fell') || 0) < 864e5)) { try { g = open(document); } catch {} if (g && want !== 'live' && OLD.test(g.card)) { g.close(); g = null; } }
+  const up = () => { if (g && g.isLost()) stop(); return !!g; };
+  const quick = () => { if (!timed) { const ms = g.speed(); if (ms) { timed = true; if (ms > tooSlow) { stop(); return false; } } } return true; };
+  return { up, stop, preload: () => { if (!up()) return null; const p = g.preload(); return quick() ? p : null; }, draw: (...a) => up() && quick() && g.draw(...a), why: () => g ? g.why() : '' };
+}
+/* The flipbook: every head in seven positions, the lake and the scream in a few moments, made beforehand by test/book.js and kept in
+   book.js. It needs no graphics card, and has the same dots of light. draw() is called like the one above; heads turn to where
+   you look. */
+function flip(document, data) {
+  const make = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, img = data ? new document.defaultView.Image() : null; let ready = !data, bad = !data; if (img) { bad = false; img.onload = () => { ready = true; }; img.onerror = () => { ready = bad = true; }; img.src = data.src; }
+  const near = (l, a) => l.reduce((x, y) => Math.abs(Math.log(y[2] / y[3] / a)) < Math.abs(Math.log(x[2] / x[3] / a)) ? y : x), curve = Math.pow, step = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const index = name => { let i = data.names.indexOf(name); if (i < 0 && name.startsWith('you:')) { const y = name.split(':'); i = data.names.indexOf(`you:${y[1]}:${y[2] || ''}:${y[3] || 'm'}`); } return i; };
+  const has = o => o.kind === 'pic' || !bad && (o.kind === 'bust' ? index(o.name) >= 0 : !!data[o.kind]);
+  /* page k of a picture: x, y, wide, high in the big image. Other pictures are [x, y, wide, high, pages], pages below each other */
+  function page(o, k, a) {
+    if (o.kind !== 'bust') { const [x, y, w, h] = near(data[o.kind], a); return [x, y + k * h, w, h]; }
+    const [w, h] = data.cell, i = index(o.name), x = (i % data.cols * data.aims.length + k) * w, y = Math.floor(i / data.cols) * h; return a < w / h ? [x + (w - h * a) / 2, y, h * a, h] : [x, y + (h - w / a) / 2, w, w / a];
+  }
+  /* one page in dots of px pixels, as a canvas of its own */
+  function dots(from, image, W, H, px, flash, gone) {
+    const w = Math.ceil(W / px), h = Math.ceil(H / px), small = make(w, h), s = small.getContext('2d', { willReadFrequently: true }); s.imageSmoothingQuality = 'high'; s.drawImage(image, ...from, 0, 0, w, h);
+    const c = make(w * px, h * px), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(small, 0, 0, w * px, h * px); const D = s.getImageData(0, 0, w, h).data, out = x.getImageData(0, 0, w * px, h * px), B = out.data;
+    const dim = Float32Array.from({ length: 256 }, (_, i) => curve(i / 255, .8) * .3 * (1 - gone)), far = Float32Array.from({ length: px * px }, (_, i) => Math.hypot((i % px + .5) / px - .5, (Math.floor(i / px) + .5) / px - .5));
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const n = (j * w + i) * 4; let r = D[n] / 255, g = D[n + 1] / 255, b = D[n + 2] / 255; if (flash) { const l = .25 + (r + g + b) / 3 * 1.4; r += (l - r) * flash; g += (l * .25 - g) * flash; b += (l * .15 - b) * flash; }
+      if (gone && Math.abs(Math.sin(i * 127.1 + j * 311.7) * 43758.5453) % 1 < gone * 1.15) r = g = b = 0; const k = 1 + Math.max(r, g, b) * .22; r = curve(r / k, .8); g = curve(g / k, .8); b = curve(b / k, .8);
+      const l = Math.max(r, g, b), size = .13 + .47 * curve(Math.min(1, l), .62), m = (.3 + .7 * step(0, .75, l)) / Math.max(l, .001), q = step(.015, .1, l), R = .085 + (r * m - .085) * q, G = .1 + (g * m - .1) * q, S = .17 + (b * m - .17) * q;
+      for (let v = 0; v < px * px; v++) { const e = ((j * px + Math.floor(v / px)) * w * px + i * px + v % px) * 4, a = 1 - step(-.75 / px, .75 / px, far[v] - size); B[e] = 255 * ((.012 + dim[B[e]]) * (1 - a) + R * a); B[e + 1] = 255 * ((.016 + dim[B[e + 1]]) * (1 - a) + G * a); B[e + 2] = 255 * ((.035 + dim[B[e + 2]]) * (1 - a) + S * a); B[e + 3] = 255; }
+    }
+    const page = make(w * px, h * px); page.getContext('2d').putImageData(out, 0, 0); return page; /* a canvas that is only drawn from may stay on the card */
+  }
+  function draw(o, to, W, H, px, t) {
+    if (!ready || !W || !H || !has(o)) return false; const x = to.getContext('2d'), h2 = Math.ceil(H / px) * px, put = (c, a) => { x.globalAlpha = a; x.drawImage(c, 0, -(h2 - H >> 1)); }, flash = (o.hurt && o.hurt[0] || 0) * .7, gone = o.gone || 0;
+    const size = () => { if (to.width !== W) to.width = W; if (to.height !== H) to.height = H; };
+    if (o.kind === 'pic') { const c = dots([0, 0, o.image.width, o.image.height], o.image, W, H, px, flash, gone); size(); put(c, 1); x.globalAlpha = 1; return true; }
+    const n = o.kind === 'bust' ? data.aims.length : near(data[o.kind], W / H)[4], key = [o.kind, o.name, W, H, px].join(); let book = o.book; if (!book || book.key !== key) book = o.book = { key, pages: [] };
+    /* between which pages: a head by where it looks, the scream by its age, the lake by the clock */
+    let at = o.kind === 'bust' ? (Math.max(-1, Math.min(1, ((o.aim ? o.aim[0] : 0) + .08 * Math.sin(t * .8 + o.name.length % 7)) / data.aims[n - 1] * -1)) + 1) / 2 * (n - 1) : o.kind === 'scream' ? Math.min(.999, o.age || 0) * (n - 1) : t * .8 % n;
+    const i = Math.floor(at) % n, k = (i + 1) % n, f = o.kind === 'bust' ? step(.3, .7, at - Math.floor(at)) : at - Math.floor(at), get = i => book.pages[i] || (book.pages[i] = dots(page(o, i, W / H), img, W, H, px, 0, 0));
+    if (flash || gone) { const c = dots(page(o, f < .5 ? i : k, W / H), img, W, H, px, flash, gone); size(); put(c, 1); } else { const a = get(i), b = f > .02 ? get(k) : null; size(); put(a, 1); if (b) put(b, f); }
+    x.globalAlpha = 1; return true;
+  }
+  /* some chips draw heads with holes and torn edges, so one head is compared with its page here: how many of its dots are clearly wrong, in percent, or -1 for not yet */
+  function off(G) {
+    if (!ready || bad) return -1; const [w, h] = data.cell, o = { kind: 'bust', name: 'you:human::m', aim: [0, 0], raw: true }, k = data.aims.length >> 1, a = make(w, h); if (!G.draw(o, a, w, h, 1, 4 + k * .13)) return -1;
+    const b = make(w, h), x = b.getContext('2d'); x.drawImage(img, ...page(o, k, w / h), 0, 0, w, h); const p = a.getContext('2d').getImageData(0, 0, w, h).data, q = x.getImageData(0, 0, w, h).data; let s = 0; for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 150) s++; return 100 * s / (w * h);
+  }
+  return { draw, has, off, ready: () => ready };
 }
 /* the letters of the logo: red = room around them, green = the letters */
 function letters(document, w, h) {
@@ -356,6 +421,6 @@ function shout(document, w, h) {
   const m = document.createElement('canvas'); m.width = w; m.height = h; const x = m.getContext('2d'), two = w / h < 1.5, S = two ? ['BANSHEE', 'SCREAM'] : ['BANSHEE SCREAM']; x.fillStyle = '#000'; x.fillRect(0, 0, w, h); const f = Math.min(h * (two ? .14 : .22), w * (two ? .19 : .105)); x.textAlign = 'center'; x.font = '900 italic ' + f + 'px Georgia, "Times New Roman", serif'; x.lineJoin = 'round';
   const put = c => { x.fillStyle = x.strokeStyle = c; S.forEach((s, i) => { x.lineWidth = f * (c === '#f00' ? .26 : .04); const y = h * .93 - (S.length - 1 - i) * f * .92; x.strokeText(s, w / 2, y, w * .94); x.fillText(s, w / 2, y, w * .94); }); }; put('#f00'); x.globalCompositeOperation = 'lighter'; put('#0f0'); return m;
 }
-const api = { open, who, letters, shout, ALL };
+const api = { open, keep, flip, OLD, who, letters, shout, ALL };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LAKES_GLOW = api;
 })(typeof self !== 'undefined' ? self : this);
