@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lakes of Legends</title>
+<meta name="claude:search" content="Lakes of Legends, a playable text adventure in the style of a 1990s MUD (multi-user dungeon). Create a character, explore thirteen lakes, fight, take quests and climb 1,001 levels to the rank of Legend, melding orbs into a Chaos weapon. Bright 16-colour ANSI art in the style of 1990s bulletin boards, creature portraits, quests with riddles, mysteries, treasure hunts and tales with choices, and two companions you can talk to: Victoria, a witty cleric, and Jack, a Boerenfox.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--acc:#ffff55;--deep:#000;--pool:#00002a;--rim:#5555ff;--foam:#dfe4ec;--mist:#a9b4d8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0d1118;color:var(--foam);font:16px/1.4 'Atkinson Hyperlegible Mono',Consolas,'Cascadia Mono',monospace;overflow:hidden}
+h1,h2,.room{font-weight:600;line-height:1.15;margin:0}
+button,input{font:inherit;color:inherit}
+button{background:#0000aa;border:2px solid #5555ff;min-height:44px;padding:4px 12px;cursor:pointer}
+button:hover{border-color:#fff}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ffff55;outline-offset:1px}
+.go{background:#ffff55;border-color:#fff;color:#000}
+[hidden]{display:none!important}
+canvas,svg{display:block}canvas{image-rendering:pixelated}
+input{background:#000;border:2px solid var(--rim);min-height:44px;padding:4px 12px;font-size:16px}
+
+#start{height:100%;overflow:auto}
+#cover canvas{width:100%}
+#desk{padding:18px max(4vw,16px) 40px;display:grid;gap:22px;max-width:1240px;margin:auto}
+#desk h2{font-size:26px;margin-bottom:8px;color:#55ffff}
+#tag{font-size:21px;color:#f0dc82;margin:0}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:10px}
+.picks .pick{display:flex;flex-direction:column;gap:8px;align-items:stretch;text-align:left;padding:6px 6px 10px;background:var(--pool)}.pick canvas{width:100%;aspect-ratio:1;flex:none;background:#04060f}.pick>span{padding:0 4px}.picks b{display:block;text-transform:capitalize;font-weight:400;font-size:21px;color:#ffff55}.picks span span{color:#d5dcf5;font-size:15px;line-height:1.3;display:block}
+.picks [aria-pressed=true]{background:#5a005a;border-color:#ff55ff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.char{display:flex;gap:6px}.char .pick{flex:1}
+.quiet{color:var(--mist);margin:8px 0}
+#warn{color:#ff8f8f;min-height:1.3em}
+
+#game{height:100%;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) 320px;grid-template-areas:"scene scene" "next side" "log side" "cmd side"}
+#scene{grid-area:scene;position:relative;height:clamp(168px,23vh,250px);--h:clamp(168px,23vh,250px);overflow:hidden;border-bottom:3px solid var(--acc)}
+#art canvas{position:absolute;inset:0;width:100%;height:100%}
+#title{position:absolute;left:0;bottom:0;padding:5px 16px 4px;background:#000;border:solid var(--acc);border-width:3px 3px 0 0;max-width:80%}
+#title .room{font-size:26px;color:var(--acc)}
+#top{position:absolute;top:8px;right:8px;display:flex;gap:6px}
+#next{grid-area:next;padding:7px 16px;background:#12323a;color:#c9e6ea;line-height:1.35}
+#log{font-size:var(--fs,17px);line-height:1.6;grid-area:log;overflow-y:auto;padding:10px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+#log .you{color:#8f9bd0}#log canvas{margin:8px 0;max-width:100%;border:3px solid var(--acc)}
+#cmdbar{grid-area:cmd;position:relative;z-index:2;background:#0d1118;padding:8px 16px 12px;border-top:3px solid var(--acc)}
+#acts{display:flex;gap:6px;overflow-x:auto;padding:3px 3px 8px;scrollbar-width:thin}#acts button{flex:none}
+#acts small{font-size:14px;color:#ffff55;margin-right:7px}
+#acts.ask{flex-wrap:wrap;max-height:34vh;overflow-y:auto}#acts.ask button{flex:1 1 auto;text-align:left;background:#12323a;border-color:#8fdde2}#acts .brace{order:-1;background:#c00000;border-color:#ffff55;color:#fff;font-weight:600;animation:throb .5s alternate infinite}@keyframes throb{to{background:#ff5500}}#acts .foe{background:#8c0000;border-color:#ff5555}#acts .skill{background:#6a006a;border-color:#ff55ff}#acts .go{background:#ffff55;border-color:#fff;color:#000}#acts .go small{color:#000}#acts .good{background:#006400;border-color:#55ff55}
+form{display:flex;gap:8px;margin:0}
+#cmd{flex:1}
+#talk[aria-pressed=true]{background:#ff55ff;color:#000;border-color:#fff}.talking #cmd{border-color:#ff55ff}
+#side{grid-area:side;overflow-y:auto;padding:12px 14px;background:var(--pool);border-left:3px solid var(--acc);display:flex;flex-direction:column;gap:9px}
+#who{display:flex;gap:12px;align-items:center}#who canvas{width:112px;height:104px;border:2px solid var(--acc)}#who b{font-size:22px;line-height:1;font-weight:400;display:block;color:var(--acc)}
+.bar{position:relative;height:26px;background:#000;border:1px solid #5555ff;overflow:hidden;margin-top:5px;line-height:24px}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;transition:width .25s}.bar span{position:relative;padding:0 8px;display:flex;justify-content:space-between;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
+.bar b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar span{white-space:nowrap;gap:8px}
+#hp i{background:#d40000}#mp i{background:#0055ff}#xp i{background:#00a000}#foe i{background:#c000c0}
+#side>*{flex:none}#arm,#vic,#jack{order:0}#arm{border:2px solid #ffff55;background:#000}#armpic{display:block;width:100%;padding:0;border:0;background:#000}#armpic canvas{width:100%;aspect-ratio:5/2}#arm div{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 6px 6px;font-size:14px;line-height:1.3}#arm div button{flex:none;font-size:14px;min-height:32px;padding:1px 8px}#arm div button.go{background:#ffff55;color:#000;border-color:#fff}#arm .go kbd{color:#000}#bars~#view,#pad{order:1}#orbs,#extra{order:2}
+#view{height:112px;display:flex;align-items:center;justify-content:center}#map{width:100%;max-height:112px}#mug{height:100%;aspect-ratio:4/3;border:2px solid #ff5555}
+#pad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#pad button{padding:0 2px;min-height:34px}
+#vic{border:2px solid #ff55ff;background:#2b0030;padding:8px;display:grid;grid-template-columns:92px minmax(0,1fr);gap:6px 10px}#vic canvas{width:92px;height:92px}#vbond{font-size:14px;line-height:1.3;display:block;margin:2px 0 0}
+#jack{border:2px solid #55aaff;background:#06203a;padding:6px 8px;display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:6px;align-items:center}#jack canvas{width:72px;height:72px}#jack b{font-weight:400;font-size:18px;line-height:1;color:#9dc3f2;display:block}#jack .bar{height:18px;line-height:16px;font-size:14px;margin-top:4px}#jhp i{background:#0077cc}#vic .bar{height:18px;line-height:16px;font-size:14px;margin-top:4px}#vic .bar b,#jack .bar b{font-size:14px;line-height:16px;color:var(--foam);display:inline}#grace i{background:#a020a8}#jack button{min-height:34px;font-size:14px;padding:1px 6px;background:#0a3a66;border-color:#55aaff}#jack button.go{background:#ffff55;color:#000}.go kbd{color:#000!important}
+@media(max-width:700px){.pen{display:none}}@media(min-width:1000px){#races{grid-template-columns:repeat(7,minmax(0,1fr))}}#carry{margin:10px 0}#carry summary{cursor:pointer;color:var(--mist)}#ctext{width:100%;background:#000;color:var(--foam);border:2px solid var(--rim);font:14px/1.3 monospace;padding:6px}#sexes button{min-width:120px;font-size:17px}#sexes button[aria-pressed=true]{background:#12323a;border-color:#ffff55;color:#ffff55}
+#scream{position:fixed;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}#scream[hidden]{display:none}.bolt{position:absolute;z-index:4;width:120px;height:16px;margin:-8px 0 0 -110px;border-radius:9px;transform-origin:110px 50%;background:linear-gradient(90deg,transparent,#ffc93c 55%,#fff);box-shadow:0 0 22px 5px #ffd76699;pointer-events:none}.pen{position:absolute;z-index:5;left:62%;white-space:nowrap;font:700 38px/1 Georgia,serif;letter-spacing:4px;color:#fff6d0;text-shadow:0 0 14px #ffc93c,0 0 4px #ff9a30,0 2px 2px #000;transform:translateX(-50%);pointer-events:none}.num.heal{color:#8dffb0;font-size:34px;font-weight:700;text-shadow:0 0 12px #ffe14a,0 2px 3px #000}
+#prayer{grid-area:log;align-self:start;height:64%;position:relative;z-index:1;border-bottom:3px solid #ffff55;background:#000}#prayer canvas{width:100%;height:100%}#prayer p{position:absolute;left:0;bottom:0;margin:0;padding:5px 12px;background:#000;color:#f0dc82}#prayer button{position:absolute;right:8px;bottom:8px}
+#vic b{font-weight:400;font-size:20px;line-height:1;color:#ff9bff;display:block}
+#vic .row{grid-column:1/3;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}kbd{font:inherit;font-size:13px;color:#ffff55;border:1px solid;padding:0 2px;margin-right:4px}#khint{grid-column:1/4;margin:0;font-size:14px;line-height:1.3}#voice{grid-column:1/4}#vic .row button{min-height:34px;font-size:14px;white-space:nowrap;padding:1px 3px;background:#6a006a;border-color:#ff55ff}
+#orbs{display:flex;gap:12px;flex-wrap:wrap}#orbs span{display:flex;align-items:center;gap:5px}#orbs i{width:14px;height:14px;border-radius:50%}
+dialog{background:var(--pool);color:var(--foam);border:3px double #ffff55;padding:18px;width:min(94vw,620px);max-height:88vh;overflow:auto}dialog::backdrop{background:#000b}
+#help{width:min(96vw,900px);height:88vh;padding:0;background:#0d1118}#help[open]{display:flex;flex-direction:column}#hbar{display:flex;gap:8px;padding:12px;background:var(--pool);border-bottom:2px solid var(--rim)}#hq{flex:1}
+#hbody{flex:1;overflow-y:auto;padding:14px 18px 28px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs,17px);line-height:1.55;outline:0}#hbody.list{white-space:normal}
+#hbody .topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}.topics button{text-align:left;background:var(--pool);padding:8px 12px}.topics b{display:block;font-weight:600;color:#ecd98a}.topics span{font-size:15px;color:#c3cbda;line-height:1.35;display:block}
+.link{background:none;border:0;padding:0;min-height:0;color:#8fdde2;text-decoration:underline;text-underline-offset:3px;text-align:left}
+dialog h2{color:#ffff55;font-size:26px}dialog h3{font-weight:400;font-size:19px;color:#55ffff;margin:16px 0 6px}
+dialog ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}dialog li{display:flex;gap:10px;align-items:center}dialog li b{font-weight:400;color:#ffff55;min-width:3.5em}dialog li span{flex:1;overflow-wrap:anywhere}
+#short,#vkeys{columns:2;display:block}#short li,#vkeys li{break-inside:avoid}
+#ak{width:7em}#av{flex:1 1 220px}
+canvas.glow{image-rendering:auto}#cover canvas{height:clamp(230px,min(31vw,52vh),460px);background:#04060f}
+#duel{position:absolute;inset:0 330px 0 12%;display:flex;justify-content:center;align-items:end;gap:clamp(20px,7vw,130px);pointer-events:none}#duel .side{position:relative;display:flex;align-items:end}#duel canvas{-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent);mask-image:radial-gradient(closest-side,#000 70%,transparent)}#dme{width:calc(var(--h)*1.04);height:calc(var(--h)*1.04)}#dvic{width:calc(var(--h)*.86);height:calc(var(--h)*.86);margin-right:calc(var(--h)*-.26)}#djack{width:calc(var(--h)*.72);height:calc(var(--h)*.72);margin-right:calc(var(--h)*-.24)}#dfoe{width:calc(var(--h)*1.38);height:calc(var(--h)*1.035)}
+.num{position:absolute;left:50%;top:34%;font-weight:600;text-shadow:0 0 12px currentColor,0 2px 0 #000,0 0 3px #000;white-space:nowrap}
+@media(max-width:1500px){#duel{inset:0 310px 0 285px;gap:24px}#djack{display:none}}
+@media(max-width:1000px){#duel{inset:0}#djack,#dvic{display:none}#dme{width:120px;height:120px}}
+@media(max-width:760px){
+#game{grid-template:auto auto auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"scene" "side" "next" "log" "cmd"}
+#scene{height:112px}#duel{justify-content:end;gap:6px}#dme{width:84px;height:84px}#dme{display:none}#dfoe{width:104px;height:78px}#cover canvas{height:230px}.picks{grid-template-columns:repeat(2,minmax(0,1fr))}.picks .pick span span{font-size:14px}#title .room{font-size:19px}#title{padding:3px 10px 2px}#top button{min-height:40px;padding:2px 9px}
+#side{padding:6px 10px;gap:6px;border:0;border-bottom:3px solid var(--acc);display:grid;grid-template-columns:minmax(0,1fr) 136px;overflow:visible}#who,#arm,#vic,#jack,#orbs,#extra,#pad .gap{display:none}.bar{height:22px;line-height:20px;margin-top:3px;font-size:14px}
+#view{height:100px}#map{max-height:100px}#pad{grid-column:1/3;grid-template-columns:repeat(7,1fr);font-size:14px}
+#next{padding:4px 10px;font-size:14px}#log{padding:8px 10px;font-size:calc(var(--fs,17px) - 1px)}#log canvas{max-width:200px}#bars~#view,#pad{order:0}#pad button{min-height:40px}#title .room{white-space:nowrap}#prayer button{display:none}#top{gap:4px;right:4px}#top button{padding:2px 7px;font-size:14px}#cmdbar{padding:6px 10px 8px}#cmd{padding:4px 8px}form{gap:5px}form button{padding:4px 9px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main id="start">
+  <h1 id="cover" aria-label="Lakes of Legends"></h1>
+  <div id="desk">
+    <p id="tag">Thirteen lakes. A thousand and one levels. One eternal weapon. Victoria, who has opinions. And Jack, who is a dog.</p>
+    <section id="saved" hidden><h2>Your characters</h2><div class="picks" id="chars"></div></section>
+    <section><h2>A new character</h2><div class="row"><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Name, letters only" aria-label="Character name"></div></section>
+    <section><h2>Man or woman</h2><div class="row" id="sexes"><button data-s="m" aria-pressed="true">Man</button><button data-s="f" aria-pressed="false">Woman</button></div></section>
+    <section><h2>Race</h2><div class="picks" id="races"></div></section>
+    <section><h2>Class</h2><div class="picks" id="classes"></div></section>
+    <div><div class="row"><button class="go" id="begin">Step into the mist</button><span id="warn" role="alert"></span></div>
+    <div id="disk" class="row" hidden><button id="folder">Choose the folder</button><span id="diskinfo" role="status"></span></div>
+    <details id="carry"><summary>Move a character to another computer</summary><p class="quiet">Press Copy here, and send yourself the text. On the other computer, paste it in this box and press Load.</p><textarea id="ctext" rows="4" spellcheck="false" aria-label="Characters as text"></textarea><div class="row"><button id="cout">Copy</button><button id="cin">Load</button><span id="cnote" role="status"></span></div></details>
+    <p class="quiet" id="saveinfo">Characters are saved in this browser.</p>
+    <p class="quiet">A tribute to Legends of the Lakes, written from scratch, with a nod to the Chaos weapons of Chaos MUD. <span id="live">When you talk to Victoria or Jack, Claude answers for them, using your own Claude plan. </span>Not the original code or areas.</p></div>
+  </div>
+</main>
+<canvas id="scream" hidden></canvas>
+<main id="game" hidden>
+  <div id="scene"><div id="art"></div><div id="duel" hidden><div class="side us"><canvas id="djack"></canvas><canvas id="dvic"></canvas><canvas id="dme"></canvas></div><div class="side them"><canvas id="dfoe"></canvas></div></div><div id="title"><div class="room" id="room"></div><span id="area"></span></div><div id="top"><button id="small" aria-label="Smaller text">A-</button><button id="large" aria-label="Larger text">A+</button><button id="helpbtn">Help</button><button id="keysbtn">Shortcuts</button><button id="leave">Leave</button></div></div>
+  <div id="next"></div>
+  <div id="log" role="log" tabindex="0" aria-label="Game text"></div>
+  <div id="prayer" hidden><canvas role="img" aria-label="You kneel beside Jack, a small white dog, while candles and golden light gather around him"></canvas><p></p><button>Stop praying</button></div>
+  <div id="cmdbar"><div id="acts"></div><form id="form"><button type="button" id="talk" aria-pressed="false">Victoria</button><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"><button class="go">Send</button></form></div>
+  <aside id="side">
+    <div id="who"><canvas id="mine" width="64" height="48"></canvas><div><b id="pname"></b><span class="quiet" id="pinfo"></span></div></div>
+    <div id="bars"><div class="bar" id="hp"><i></i><span></span></div><div class="bar" id="mp"><i></i><span></span></div><div class="bar" id="xp"><i></i><span></span></div><div class="bar" id="foe"><i></i><span></span></div></div>
+    <div id="view"><svg id="map" role="img" aria-label="Map of this lake"></svg><canvas id="mug" width="64" height="48" hidden></canvas></div>
+    <div id="pad"></div>
+    <section id="arm" aria-label="Your weapon"><button id="armpic" aria-label="Look at your weapon"><canvas></canvas></button><div><span id="armname"></span><button data-o="meld"><kbd>F9</kbd>Meld</button></div></section>
+    <section id="vic" aria-label="Victoria"><canvas id="vface" width="64" height="48"></canvas><div><b>Victoria</b><span class="quiet" id="vbond"></span><div class="bar" id="grace" title="How much healing Victoria has left. It returns between fights."><i></i><span></span></div></div><div class="row"><button data-o="heal"><kbd>F1</kbd><span></span></button><button data-o="shop"><kbd>F2</kbd><span></span></button><button data-o="astral"><kbd>F3</kbd><span></span></button><button data-o="scan"><kbd>F4</kbd><span></span></button><button data-o="sell all"><kbd>F6</kbd><span></span></button><button data-o="talk"><kbd>F7</kbd><span></span></button><button data-o="advice"><kbd>F8</kbd><span></span></button><button data-o="follow"><span></span></button><button data-o="chat"><span></span></button><div id="khint" class="quiet"></div><button id="voice" aria-pressed="false" hidden>Voice off</button></div></section>
+    <section id="jack" aria-label="Jack"><canvas id="jface" width="64" height="48"></canvas><div><b>Jack</b><div class="bar" id="jhp"><i></i><span></span></div></div><button data-o="jack"><kbd>F10</kbd>Talk</button><button data-o="pray"><kbd>F10</kbd>Pray</button></section>
+    <div id="orbs"></div>
+    <div class="quiet" id="extra"></div>
+  </aside>
+  <dialog id="help" aria-label="Help"><div id="hbar"><input id="hq" type="search" placeholder="Look something up" aria-label="Look something up" autocomplete="off"><button id="hback">Topics</button><button id="hclose">Close</button></div><div id="hbody" tabindex="-1"></div></dialog>
+  <dialog id="keys" aria-labelledby="kt"><h2 id="kt">Shortcuts</h2>
+    <p>You never have to click first. The numpad walks. Any letter starts typing, and Enter sends it. After that the numpad walks again.</p>
+    <ul id="vkeys"><li><b>Numpad</b><span>8 2 4 6 walk, 9 up, 3 down, 5 look</span></li><li><b>1 to 9</b><span>the buttons, and your choices</span></li><li><b>F1</b><span>Victoria heals you</span></li><li><b>F2</b><span>her shop</span></li><li><b>F3</b><span>astral travel</span></li><li><b>F4</b><span>scan: who is nearby</span></li><li><b>F6</b><span>sell what you don't need</span></li><li><b>F7</b><span>talk to Victoria</span></li><li><b>F8</b><span>ask her for advice</span></li><li><b>F9</b><span>meld orbs</span></li><li><b>F10</b><span>talk to Jack, or pray</span></li><li><b>B</b><span>brace for a great blow</span></li><li><b>↑ ↓</b><span>what you typed before</span></li><li><b>Esc</b><span>clear the text field</span></li></ul>
+    <h3>Skills you can already shorten</h3><ul id="short"></ul>
+    <h3>Your own shortcuts</h3><ul id="mineal"></ul>
+    <form id="addal" style="flex-wrap:wrap;margin-top:12px"><input id="ak" maxlength="12" placeholder="mt" aria-label="Shortcut"><input id="av" placeholder="cast mind thrust" aria-label="What it does"><button class="go">Add</button></form>
+    <p class="quiet" id="alnote">Chain commands with a semicolon, such as: kill rat;mt</p><button id="kclose">Close</button></dialog>
+</main>
+<script src="world.js"></script>
+<script src="victoria.js"></script>
+<script src="quests.js"></script>
+<script src="shop.js"></script>
+<script src="weapons.js"></script>
+<script src="forsaken.js"></script>
+<script src="art.js"></script>
+<script src="glow.js"></script>
+<script src="help.js"></script>
+<script src="engine.js"></script>
+<script>
+{
+const L = window.LAKES, A = window.LAKES_ART, V = window.LAKES_VIC, $ = i => document.getElementById(i), KEY = 'lakes.v1';
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+/* ---------- pictures ---------- */
+const RGB = A.PAL.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
+function paint(o, c, w, h) { const p = A.draw(o, w, h); c.width = p.w; c.height = p.h; const x = c.getContext('2d'), d = x.createImageData(p.w, p.h); for (let i = 0; i < p.px.length; i++) { const q = RGB[Math.max(0, p.px[i])]; d.data[i * 4] = q[0]; d.data[i * 4 + 1] = q[1]; d.data[i * 4 + 2] = q[2]; d.data[i * 4 + 3] = 255; } x.putImageData(d, 0, 0); return c; }
+const canvas = () => document.createElement('canvas'), ACC = { mirrormere: '#ffff55', reedmarsh: '#55ff55', willowwood: '#55ff55', chapel: '#55ffff', mistmere: '#d0d0d0', tarn: '#8f9bff', glass: '#55ffff', lyrennis: '#55ffff', embers: '#ff7a55', blackwater: '#c8a060', frostmere: '#8fdcff', starlake: '#ff7bff', darkness: '#b06bff', firstwater: '#ffff55' };
+let drawn = '';
+/* living pictures: glow.js draws them on the graphics card, paint() is what shows without one */
+const calm = matchMedia('(prefers-reduced-motion:reduce)'); let G = null; const lively = new Set(), mouse = { x: innerWidth / 2, y: innerHeight / 3 }; try { G = window.LAKES_GLOW?.open(document); } catch {}
+addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+function glow(c, o, fps = 20) { c.glow = Object.assign(o, { fps, at: 0, done: '' }); lively.add(c); return c; }
+/* a picture from art.js: heads we have sculpted become 3D, all others come alive in their own way */
+function show(o, c, w, h, fps) {
+  if (o.t === 'face' && window.LAKES_GLOW?.who(o.name)) { paint(o, c, w, h); return glow(c, { kind: 'bust', name: o.name, aim: [0, 0], look: true }); }
+  if (!G) { paint(o, c, w, h); return c; } const image = paint(o, c.glow?.image || canvas(), w, h); if (!c.glow) { c.width = image.width; c.height = image.height; c.getContext('2d').drawImage(image, 0, 0); } if (c.glow?.image) { c.glow.stale = true; c.glow.done = ''; return c; } return glow(c, { kind: 'pic', image, live: o.t === 'face', stale: true }, fps);
+}
+let slow = 1, beat = 0, pace = 16;
+function shine(now) {
+  requestAnimationFrame(shine); if (document.hidden) { beat = 0; return; } if (beat) pace += (Math.min(400, now - beat) - pace) * .05; beat = now; slow = Math.min(5, Math.max(1, pace / 30)); /* a slow computer gets fewer pictures a second */
+  if (!G) return; if (G.isLost()) { G = null; setTimeout(() => { try { G = window.LAKES_GLOW.open(document); } catch {} }, 1500); return; }
+  const due = []; for (const c of lively) { if (!c.isConnected) { lively.delete(c); continue; } const g = c.glow; if (now - g.at >= 1000 * slow / g.fps - 4) due.push(c); }
+  due.sort((a, b) => a.glow.at - b.glow.at); const t0 = performance.now(), dpr = Math.min(2, devicePixelRatio || 1);
+  for (const c of due) {
+    if (performance.now() - t0 > 9) break; const g = c.glow, b = c.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > innerHeight) { g.at = now; continue; }
+    const W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr), px = Math.max(1, Math.round((g.px || (W / dpr > 1100 ? 5 : W / dpr > 560 ? 4 : W / dpr > 190 ? 3 : 2)) * dpr)), key = [W, H, px, g.name, g.place, g.seed].join(); if (calm.matches && g.done === key) { g.at = now; continue; }
+    if (g.look && !calm.matches) { const k = .18, x = Math.max(-1, Math.min(1, (mouse.x - b.left - b.width / 2) / 700)), y = Math.max(-1, Math.min(1, (mouse.y - b.top - b.height / 2) / 600)); g.aim[0] += (-x * .36 - g.aim[0]) * k; g.aim[1] += (y * .2 - g.aim[1]) * k; }
+    if (g.place === 'logo' && g.of !== key) { g.of = key; g.image = window.LAKES_GLOW.letters(document, Math.ceil(W / px), Math.ceil(H / px)); } if (g.step && !calm.matches) g.step(g, now);
+    g.fresh = g.stale; if (G.draw(g, c, W, H, px, calm.matches ? 4 : now / 1000 % 3600)) { g.stale = false; g.at = now; g.done = key; c.classList.add('glow'); } else { g.at = now - 1000 / g.fps + 120; c.classList.toggle('glow', false); }
+  }
+}
+requestAnimationFrame(shine);
+function cover() { const w = $('start').clientWidth || innerWidth, big = w > 700; if (G && $('cover').firstChild) return; $('cover').replaceChildren(glow(paint({ t: 'logo' }, canvas(), big ? 300 : 96, big ? 84 : 56), { kind: 'lake', place: 'logo' }, 24)); }
+function sceneArt(v) { if (v.limbo) v = { areaId: 'darkness', spot: 3, limbo: 1 }; const s = $('scene'), px = s.clientWidth > 700 ? 4 : 3, w = Math.ceil(s.clientWidth / px), h = Math.ceil(s.clientHeight / px), k = [v.areaId, v.spot, w, h, v.limbo ? 1 : 0].join(); if (k === drawn || !w) return; drawn = k; const o = { kind: 'lake', place: v.areaId, seed: v.spot * 1.7, px }; if (G && $('art').firstChild?.glow) Object.assign($('art').firstChild.glow, o, { at: 0 }); else $('art').replaceChildren(glow(paint({ t: 'scene', id: v.areaId, seed: v.spot }, canvas(), w, h), o)); document.documentElement.style.setProperty('--acc', ACC[v.areaId]); }
+cover(); show({ t: 'face', name: 'Victoria', area: 'firstwater' }, $('vface')); show({ t: 'face', name: 'Jack', area: 'mirrormere' }, $('jface'));
+addEventListener('resize', () => { me ? draw() : cover(); });
+
+/* ---------- saves: this browser first, then the account ---------- */
+let store = {}; try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+const newer = (a, b) => !b || (a.stamp || 0) > (b.stamp || 0);
+let cloud = null, me = null; const disk = window.LAKES_DISK || null; const sending = {}, waiting = {};
+/* where the account stands: never silent, so you can see whether another computer will find your character */
+const account = { ok: false, at: 0, why: 'looking for your account' }, seen = {};
+const told = () => { if (!disk) $('saveinfo').textContent = account.ok ? `Characters are saved in this browser and in your Claude account${account.at ? ', last at ' + clockTime(account.at) : ''}. Open this page on another computer to carry on there.` : `Characters are saved in this browser only (${account.why}). To move one to another computer, use the text box below.`; };
+const because = e => e?.code === 'quota_exceeded' ? 'the account storage is full' : e?.code === 'invalid_argument' ? 'the account refused the save' : ['revoked', 'not_granted', 'capability_disabled', 'capability_removed'].includes(e?.code) ? 'this view has no account storage' : 'your account did not answer, trying again';
+async function push(k) {
+  if (!cloud || !store[k] || !(store[k].stamp > (seen[k] || 0))) return; if (sending[k]) { waiting[k] = 1; return; } sending[k] = 1; const o = store[k]; let bad = false;
+  try { await cloud.doc(k).set({ json: JSON.stringify(o) }); seen[k] = o.stamp; account.ok = true; account.at = Date.now(); } catch (e) { bad = true; account.ok = false; account.why = because(e); console.warn('account save', e?.code, e?.message); }
+  told(); setTimeout(() => { delete sending[k]; if (waiting[k] || bad) { delete waiting[k]; push(k); } }, bad ? 45000 : 15000);
+}
+const put = d => { const k = d.name.toLowerCase(); store[k] = { stamp: Date.now(), data: d }; keep(); push(k); disk?.write(store); };
+/* the list as the account really has it: an answer from the browser's own copy does not count */
+const certain = c => new Promise((ok, no) => { let stop = null, done = false; const end = (f, x) => { if (done) return; done = true; clearTimeout(t); setTimeout(() => stop?.(), 0); f(x); }, t = setTimeout(() => end(no, { code: 'timeout' }), 25000); stop = c.onSnapshot(q => { if (!q.metadata?.fromCache) end(ok, q); }, e => end(no, e)); });
+async function join(n = 0) {
+  if (disk || cloud) return; let wait = Math.min(60000, 4000 * 2 ** n);
+  try {
+    if (!window.claude?.use) throw { code: 'not_granted' }; const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]), id = db && user && await user.id(); if (!id) throw { code: 'not_granted' };
+    const c = db.collection('data/users/' + id), q = await certain(c);
+    for (const s of q.docs) { try { const o = JSON.parse(s.data().json); seen[s.id] = o.stamp || 0; if (newer(o, store[s.id]) && !(me && me.name.toLowerCase() === s.id)) store[s.id] = o; } catch {} }
+    cloud = c; account.ok = true; keep(); told(); for (const k in store) push(k); if (!me) chars();
+  } catch (e) { account.why = because(e); told(); console.warn('account', e?.code, e?.message || e); if (n < 8) setTimeout(() => join(n + 1), wait); }
+}
+
+/* the version for your own computer: a save file in a folder of yours (disk.js) */
+const clockTime = t => new Date(t).toTimeString().slice(0, 5);
+const diskText = () => disk.state === 'unable' ? 'This browser cannot save in a folder. Open this file with Chrome or Edge on your computer.' : disk.state === 'ready' ? `Saving in the folder ${disk.folder}${disk.saved ? ', last at ' + clockTime(disk.saved) : ''}.` : disk.state === 'ask' ? `Click your character and choose Allow, and your save file in ${disk.folder} is used again.` : disk.state === 'lost' ? `The folder ${disk.folder} cannot be reached. Choose it again.` : `Choose the folder ${disk.FOLDER} on your desktop, once. Your characters are then saved there.`;
+function fromDisk() { if (disk.found) { disk.merge(store, disk.found); disk.found = null; keep(); disk.write(store); } }
+/* asks for the folder on the click that starts the game, so there is nothing else to press */
+async function folder(fresh) { if (!disk) return; if (await disk.ask(fresh)) fromDisk(); }
+told(); join();
+if (disk) {
+  $('disk').hidden = false; $('live').textContent = ''; $('folder').hidden = !disk.able; $('saveinfo').textContent = 'A copy is also kept in this browser.'; let was = '';
+  disk.onChange = () => { $('diskinfo').textContent = diskText(); $('folder').textContent = disk.state === 'ready' ? 'Use another folder' : 'Choose the folder'; if (me && was === 'ready' && disk.state !== 'ready') print('{RYour save file cannot be written just now.{x {YYour character is still saved in this browser. Leave the game and choose the folder again.{x'); was = disk.state; };
+  disk.onChange(); disk.start().then(ok => { if (ok) fromDisk(); if (!me) chars(); });
+  $('folder').onclick = async () => { await folder(true); if (!me) chars(); };
+}
+
+/* ---------- start screen ---------- */
+let race = 'human', cls = 'warrior', sex = 'm', sure = '';
+const picks = (el, set, get, put, who) => { const draw = () => { el.innerHTML = Object.keys(set).map(k => `<button class="pick" data-k="${k}" aria-pressed="${k === get()}"><canvas></canvas><span><b>${k}</b><span>${set[k].blurb}</span></span></button>`).join(''); for (const b of el.children) show({ t: 'face', name: who(b.dataset.k), area: el.id === 'races' ? 'mirrormere' : 'starlake' }, b.firstChild); }; draw(); el.onclick = e => { const b = e.target.closest('button'); if (b) { put(b.dataset.k); draw(); el.querySelector('[aria-pressed=true]').focus(); } }; return draw; };
+const again = picks($('classes'), L.CLASSES, () => cls, k => cls = k, k => `you:${race}:${k}:${sex}`), kin = picks($('races'), L.RACES, () => race, k => { race = k; again(); }, k => `you:${k}::${sex}`);
+$('sexes').onclick = e => { const b = e.target.closest('button'); if (!b) return; sex = b.dataset.s; for (const x of $('sexes').children) x.setAttribute('aria-pressed', x === b); kin(); again(); };
+function chars() {
+  const l = Object.keys(store).filter(k => store[k].data).sort((a, b) => store[b].stamp - store[a].stamp); $('saved').hidden = !l.length;
+  $('chars').innerHTML = l.map(k => { const d = store[k].data; return `<div class="char"><button class="pick" data-k="${esc(k)}"><canvas></canvas><span><b>${esc(d.name)}</b><span>Level ${+d.level} ${d.sex ? d.sex === 'm' ? 'male ' : 'female ' : ''}${esc(d.race)} ${esc(d.cls)}${d.cls2 ? '/' + esc(d.cls2) : ''}</span></span></button><button data-x="${esc(k)}" aria-label="Delete ${esc(d.name)}">${sure === k ? 'Sure?' : 'Delete'}</button></div>`; }).join('');
+  for (const c of $('chars').querySelectorAll('canvas')) { const d = store[c.parentNode.dataset.k].data; show({ t: 'face', name: `you:${d.race}:${d.cls}${d.sex ? ':' + d.sex : ''}`, area: 'embers' }, c); }
+}
+$('chars').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset.x; if (x) { if (sure === x) { store[x] = { stamp: Date.now(), data: null }; keep(); push(x); disk?.write(store); sure = ''; } else sure = x; chars(); } else { const k = b.dataset.k; await folder(); if (!me && store[k].data) play(store[k].data); else if (!me) chars(); } };
+$('begin').onclick = async () => { const n = $('name').value.trim(); if (!L.newName(n)) { $('warn').textContent = 'Your name needs 2 to 14 letters, with no spaces. (Victoria, Jack and Death are taken.)'; $('name').focus(); return; } await folder(); if (me) return; if (store[n.toLowerCase()]?.data) { chars(); $('warn').textContent = 'You already have a character with that name.'; return; } play(game.create(n, race, cls, sex)); };
+/* characters as text, for a computer that shares nothing with this one */
+$('cout').onclick = async () => {
+  const o = {}; for (const k in store) if (store[k].data) o[k] = store[k]; const t = $('ctext'); if (!Object.keys(o).length) { $('cnote').textContent = 'There is no character here yet.'; return; }
+  t.value = JSON.stringify({ game: 'Lakes of Legends', characters: o }); t.focus(); t.select(); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch { try { ok = document.execCommand('copy'); } catch {} } $('cnote').textContent = ok ? 'Copied. Paste it in a message to yourself.' : 'The text is selected: press Ctrl+C to copy it.';
+};
+$('cin').onclick = () => {
+  let o; try { o = JSON.parse($('ctext').value.trim()).characters; } catch {} const say = s => { $('cnote').textContent = s; }, got = [], old = []; if (!o || typeof o !== 'object') return say('That is not a complete character text. Copy all of it again.');
+  for (const e of Object.values(o)) { const d = e?.data; if (!d || typeof d.name !== 'string' || !L.validName(d.name) || !Object.hasOwn(L.RACES, d.race) || !Object.hasOwn(L.CLASSES, d.cls) || !(d.level >= 1)) continue; const k = d.name.toLowerCase(), n = { stamp: +e.stamp || 1, data: d }; if (store[k]?.data && !newer(n, store[k])) { old.push(d.name); continue; } if (!store[k]?.data) n.stamp = Math.max(n.stamp, (store[k]?.stamp || 0) + 1); store[k] = n; push(k); got.push(d.name); }
+  keep(); disk?.write(store); chars(); say(got.length ? `Loaded: ${got.join(', ')}. You find them at the top.` : old.length ? `${old.join(', ')}: the one on this computer is just as new, or newer.` : 'There is no character in that text.'); if (got.length) $('ctext').value = '';
+};
+$('name').onkeydown = e => { if (e.key === 'Enter') $('begin').click(); };
+chars();
+
+/* ---------- the game ---------- */
+const COL = { r: '#e58080', g: '#7fc08a', y: '#d3a56c', b: '#8fa8e8', m: '#cf9ad6', c: '#74bfc6', w: '#d3d8e0', d: '#949db3', D: '#949db3', R: '#f09090', G: '#9ad9a0', Y: '#ecd98a', B: '#9dc3f2', M: '#e3a8e6', C: '#8fdde2', W: '#f2f4f8', 1: '#ff5a4d', 2: '#ffc93c', 3: '#5fe36b', 4: '#4fe3ea', 5: '#7d9bff', 6: '#ff74ea' };
+const log = $('log'); let stick = true; log.addEventListener('scroll', () => { stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60; }); /* stay at the newest line, unless you scrolled up */
+let clock = 0, hist = [], hi = 0, lastActs = '';
+const game = new L.Game({ onSave: put });
+function coloured(s) {
+  const d = document.createElement('div'); let c = '', hot = false;
+  s.replace(/\n$/, '').split(/(\{[a-zA-Z1-6])/).forEach(t => { if (/^\{[a-zA-Z1-6]$/.test(t)) { c = COL[t[1]] || ''; hot = /[1-6]/.test(t[1]); return; } if (t) { const l = /^(help|astral) [a-z]/.test(t), e = document.createElement(l ? 'button' : 'span'); if (l) { e.className = 'link'; e.type = 'button'; t[0] === 'h' ? e.dataset.h = t.trim().slice(5) : e.dataset.c = t.trim(); } else if (c) e.style.color = c; if (hot) e.style.fontWeight = 600; e.textContent = t; d.append(e); } }); return d; }
+function print(s) {
+  const end = log.scrollHeight - log.scrollTop - log.clientHeight < 60, d = coloured(s);
+  if (!d.childNodes.length) d.textContent = '\u00a0'; log.append(d); while (log.childNodes.length > 500) log.firstChild.remove(); if (end) log.scrollTop = log.scrollHeight;
+}
+const SAY = { face: o => 'Portrait of ' + o.name, death: () => 'A skull: you were slain', banner: o => [o.sub, o.s].join(' '), scream: () => 'Psychic Scream', weapon: o => `Your weapon, the ${o.name}`, scene: () => 'The lake' };
+function picture(o) { if (o.t === 'scene' || o.t === 'prayer') return; if (o.t === 'scream') return scream(); const end = log.scrollHeight - log.scrollTop - log.clientHeight < 60, c = show(o, canvas()); c.style.width = ({ face: 320, weapon: 640 }[o.t] || 480) + 'px'; c.style.aspectRatio = o.t === 'face' ? '4 / 3' : c.width + ' / ' + c.height; c.setAttribute('role', 'img'); c.setAttribute('aria-label', SAY[o.t](o)); log.append(c); if (end) log.scrollTop = log.scrollHeight; }
+
+/* ---------- Victoria's voice: Claude when it is there, her own lines when not ---------- */
+let sample = null, ttsOn = false, tts = null, ask = null, warm = false, rest = 0, big = 0;
+(async () => { try { sample = await window.claude?.use('sample') || null; } catch {} try { tts = await window.claude?.use('tts') || null; $('voice').hidden = !tts; } catch {} })();
+function speak(s, voice = 'buttery') { if (ttsOn && tts) tts.speak(s, { voice }).catch(e => { if (e?.code === 'not_granted') { ttsOn = false; $('voice').hidden = true; } }); }
+const tidy = s => s.replace(/\s*\u2014\s*/g, ', ').replace(/^["'\u201c\s]+|["\u201d\s]+$/g, '').replace(/[*_#`]/g, '').replace(/\s+/g, ' ').slice(0, 500);
+async function answer(who, did, cue, fallback, to = 'victoria') {
+  const her = to !== 'jack', name = her ? 'Victoria' : 'Jack', say = s => her ? game.vicSay(who, s) : game.jackSay(who, s);
+  ask?.abort(); const ctl = ask = new AbortController(), live = document.createElement('div'); live.className = 'you'; const tell = s => { const end = log.scrollHeight - log.scrollTop - log.clientHeight < 60; live.textContent = `${name}: ${s}`; if (end) log.scrollTop = log.scrollHeight; }; if (cue.startsWith('Write')) log.append(live); tell('...');
+  const said = who.vic.mem.slice(-24).map(([k, s]) => `${k === 'v' ? 'Victoria' : k === 'j' ? 'Jack' : who.name}: ${s}`).join('\n');
+  const q = `${V.persona(game.view(who), who, who.deeds || [], L.HELP.about(who.vic.mem.filter(m => m[0] === 'p').slice(-1).map(m => m[1])[0] || '').map(t => L.plain(L.HELP.text(t, who))).join('\n').slice(0, 6000), to)}\n\nTHE CONVERSATION SO FAR\n${said}\n\n${did.length ? 'JUST NOW: ' + did.join('; ') + '.\n\n' : ''}${cue}`;
+  try { const o = await sample(q, { cache: false, signal: ctl.signal, onText: ({ text }) => { if (ask === ctl && me === who) tell(tidy(text) || '...'); } }); warm = true; const s = tidy(o.text || ''); live.remove(); if (me !== who || ask !== ctl) return; if (s) say(s); else fallback(); }
+  catch (e) { live.remove(); if (me !== who || ask !== ctl) return; if (e?.code === 'not_granted') sample = null; if (e?.code === 'rate_limited') rest = Date.now() + 90000; fallback(); }
+  if (me === who) draw();
+}
+function meetVictoria(p) {
+  p.onVictoria = s => speak(s); p.onJack = s => speak(s, 'rounded');
+  p.onTalk = (text, did, to = 'victoria') => { if (!sample || Date.now() < rest) return false; answer(p, did, `Write only what ${to === 'jack' ? 'Jack' : 'Victoria'} says next, in answer to the last line from ${p.name}.`, () => to === 'jack' ? game.jackAnswer(p, text) : game.vicAnswer(p, text), to); return true; };
+  /* she only comments with Claude's help on big moments, and not too often */
+  p.onBigMoment = note => { if (!sample || !warm || p.ask || Date.now() < rest || Date.now() - big < 120000) return false; big = Date.now(); answer(p, [], `This has just happened: ${note}. Write only what Victoria says about it, unprompted.`, () => {}); return true; };
+}
+/* Psychic Scream: for three seconds it is everywhere */
+let wail = 0;
+function scream() {
+  if (me && me.opt && me.opt.art === false) return; const c = $('scream'), t0 = wail = performance.now(), LONG = 3300; c.hidden = false; c.glow = null; const still = calm.matches || !G; if (still) { lively.delete(c); paint({ t: 'scream' }, c); c.style.cssText = 'inset:auto 0 auto 50%;top:20%;width:min(700px,90vw);height:auto;transform:translateX(-50%)'; setTimeout(() => { if (wail === t0) c.hidden = true; }, 2200); return; }
+  c.style.cssText = ''; c.width = c.height = 1; const px = innerWidth > 1100 ? 6 : 4, d = Math.min(2, devicePixelRatio || 1); glow(c, { kind: 'scream', px, age: 0, image: window.LAKES_GLOW.shout(document, Math.ceil(innerWidth * d / Math.round(px * d)), Math.ceil(innerHeight * d / Math.round(px * d))) }, 24); let first = 0;
+  c.glow.step = (g, now) => { if (!first && c.classList.contains('glow')) first = now; g.age = first ? Math.min(1, (now - first) / LONG) : .02; c.style.opacity = first ? Math.min(.94, Math.min(now - first, LONG - (now - first)) / 260) : 0; if (g.age >= 1 || now - t0 > 6000) { c.hidden = true; lively.delete(c); } }; c.classList.remove('glow');
+}
+/* the prayer for Jack, a minute of candlelight; and the minute in which a Forsaken thinks about why they exist */
+let vigil = null, own = '';
+function kneel(v) {
+  const mind = v.limbo?.s === 'mind', j = mind || vigil?.mind ? { praying: mind, down: !!v.limbo, pray: v.limbo?.n || 0 } : v.jack; if (vigil?.mind && vigil.rise && !mind) return show2(v); if (j.praying && j.down) { if (!vigil || vigil.mind !== mind) { vigil = { t0: performance.now(), rise: 0, mind }; requestAnimationFrame(vigilFrame); } if (vigil.pray !== j.pray) { vigil.pray = j.pray; vigil.at = performance.now(); } }
+  else if (vigil && !vigil.rise) { if (j.down) vigil = null; else vigil.rise = performance.now(); }
+  show2(v, j);
+}
+function show2(v, j) {
+  const show = !!vigil && v.art && (!v.ask || vigil.mind); if ($('prayer').hidden === show) { $('prayer').hidden = !show; log.style.paddingTop = show ? $('prayer').offsetHeight + 10 + 'px' : ''; log.scrollTop = log.scrollHeight; } if (show) { $('prayer').querySelector('p').textContent = vigil.mind ? vigil.rise ? 'You are redeemed. You rise.' : `Why do you exist? ${LAKES.UNDEAD.MIND - j.pray} seconds to think. Type a thought if one comes.` : vigil.rise ? 'Jack is awake!' : `Praying for Jack, ${L.PRAYER - j.pray} seconds`; $('prayer').querySelector('button').hidden = !!vigil.rise || vigil.mind; }
+}
+function vigilFrame(now) {
+  if (!vigil || !me) return; const el = $('prayer'), up = vigil.rise ? (now - vigil.rise) / 1000 : 0; if (up > 6) { vigil = null; el.hidden = true; log.style.paddingTop = ''; log.scrollTop = log.scrollHeight; return; }
+  if (!el.hidden && now - (vigil.last || 0) > (calm.matches ? 950 : 75)) { vigil.last = now; const px = el.clientWidth > 700 ? 4 : 2, p = vigil.rise ? 1 : Math.min(1, (vigil.pray + Math.min(1, (now - vigil.at) / 1000)) / (vigil.mind ? L.UNDEAD.MIND : L.PRAYER)), c = el.querySelector('canvas'), ri = vigil.rise ? calm.matches ? 1 : Math.min(1, .01 + up / 3.4) : 0;
+    if (vigil.mind && G) { if (c.glow?.kind !== 'mind') { paint({ t: 'prayer', mind: true, p }, c, 160, 90); c.glow = null; glow(c, { kind: 'mind' }, 24); } c.glow.pr = p; c.glow.ri = calm.matches ? 0 : ri; if (calm.matches) c.glow.done = ''; return requestAnimationFrame(vigilFrame); } if (c.glow?.kind === 'mind') c.glow = null;
+    show({ t: 'prayer', mind: vigil.mind, p, f: calm.matches ? 0 : (now - vigil.t0) / 1000, rise: vigil.rise ? calm.matches ? 1 : Math.min(1, .01 + up / 2.4) : 0, vic: me.vic.on }, c, Math.ceil(el.clientWidth / px), Math.ceil(el.clientHeight / px)); }
+  requestAnimationFrame(vigilFrame);
+}
+$('prayer').querySelector('button').onclick = () => send('stand');
+/* the character somebody was playing when the Forsaken came becomes one of them, once, and keeps everything */
+let turn = ''; try { turn = localStorage.getItem('lakes.turn') || ''; } catch {}
+function newest() { if (turn) return; const l = Object.values(store).filter(s => s.data).sort((a, b) => b.stamp - a.stamp)[0]; turn = l ? l.data.name : '-'; try { localStorage.setItem('lakes.turn', turn); } catch {} }
+function reborn() { if (me.name === turn && !me.sex) game.rebirth(me, 'forsaken', 'm'); }
+function play(data) {
+  newest();
+  $('start').hidden = true; $('game').hidden = false; log.textContent = ''; drawn = ''; $('warn').textContent = '';
+  me = game.enter(data, (s, k) => { if (k === 'text') print(s); else if (k === 'art') picture(s); }); meetVictoria(me); me.hits = []; own = ''; reborn(); me.onQuit = close; me.buttons = true; /* choices are buttons here, so the text need not list them */ game.save(me); clock = setInterval(() => { game.tick(); draw(); }, 1000); draw(); if (matchMedia('(hover:hover)').matches) $('cmd').focus(); armed = null; hint();
+}
+function close() { vigil = null; duel = null; $('duel').hidden = true; $('prayer').hidden = true; log.style.paddingTop = ''; for (const d of document.querySelectorAll('dialog[open]')) d.close(); clearInterval(clock); ask?.abort(); ask = null; tts?.stop?.(); if (me) game.leave(me); me = null; $('game').hidden = true; $('start').hidden = false; chars(); cover(); }
+$('leave').onclick = () => { if (me) { if (me.foe) { print('{YYou cannot leave in the middle of a fight. Try flee.{x'); return; } close(); } };
+function send(c, echo = true) { if (!me) return; const hm = !me.limbo && c.match(/^(?:help|\?)(?:\s+(.*))?$/i); if (hm && !Object.hasOwn(me.alias, c.split(/\s/)[0].toLowerCase())) return openHelp(hm[1] || ''); if (echo) { const d = document.createElement('div'); d.className = 'you'; d.textContent = '> ' + c; log.append(d); log.scrollTop = log.scrollHeight; } game.input(me, c); if (me) draw(); }
+$('form').onsubmit = e => { e.preventDefault(); const c = $('cmd').value.trim(); $('cmd').value = ''; hint(); if (c) { if (hist[hist.length - 1] !== c) hist.push(c); hi = hist.length; const to = talking; if (once) { once = false; mode(false); } send(to ? to + ' ' + c : c); } };
+/* the help book: a list of topics, a page, or search results */
+function topics(l, title) { const d = document.createElement('section'), h = document.createElement('h3'), g = document.createElement('div'); h.textContent = title; g.className = 'topics'; for (const t of l) { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); b.dataset.h = t.id; n.textContent = t.title; s.textContent = t.sum || L.plain(t.body(me)).split('\n')[0]; b.append(n, s); g.append(b); } d.append(h, g); return d; }
+function showHelp(q, typing) {
+  const body = $('hbody'), H = L.HELP; q = q.trim(); body.classList.remove('list'); body.replaceChildren(); if (!typing) $('hq').value = '';
+  const t = q && !typing && H.find(q, me);
+  if (t) body.append(coloured(H.text(t, me)));
+  else { body.classList.add('list'); const f = q && H.find(q, me), l = q ? [...new Set([f, ...H.search(q, me)].filter(Boolean))] : []; if (q) l.length ? body.append(topics(l, `Pages about "${q}"`)) : body.append(coloured(`Nothing found about "${q}". Try another word, or ask Victoria.`)); else for (const [g, x] of H.groups()) body.append(topics(x, g)); }
+  body.scrollTop = 0; $('hback').hidden = !q;
+}
+function openHelp(q) { showHelp(q); if (!$('help').open) $('help').showModal(); (q || !matchMedia('(hover:hover)').matches ? $('hbody') : $('hq')).focus(); }
+$('helpbtn').onclick = () => openHelp(''); $('hback').onclick = () => { showHelp(''); $('hbody').focus(); }; $('hclose').onclick = () => $('help').close(); $('hq').oninput = e => showHelp(e.target.value, true);
+$('hq').onkeydown = e => { if (e.key === 'Enter') { const b = $('hbody').querySelector('[data-h]'); if (b && e.target.value.trim()) openHelp(b.dataset.h); } };
+$('hbody').onclick = log.onclick = e => { const b = e.target.closest('[data-h],[data-c]'); if (!b) return; if (b.dataset.h) return openHelp(b.dataset.h); $('help').close(); if (e.detail) b.blur(); send(b.dataset.c); };
+let talking = false; const mode = on => { talking = on; $('talk').setAttribute('aria-pressed', on === 'victoria'); $('form').classList.toggle('talking', !!on); if (me) hint(); }; mode(false);
+$('talk').onclick = () => { once = false; mode(talking ? false : 'victoria'); $('cmd').focus(); };
+/* The keyboard works the same wherever you last clicked. While the text field is empty the numpad walks and
+   1 to 9 press the buttons. A letter starts typing; Enter sends and Esc clears, and then the numpad walks again.
+   Function keys always work. */
+let once = false, askAt = 0, fought = false;
+const FKEY = { F1: 'heal', F2: 'shop', F3: 'astral', F4: 'scan', F6: 'sell all', F7: 'talk', F8: 'advice', F9: 'meld', F10: 'jack' }, WALK = { Numpad8: 'n', Numpad2: 's', Numpad4: 'w', Numpad6: 'e', Numpad9: 'u', Numpad3: 'd', Numpad5: 'look', Numpad0: '', Numpad1: '', Numpad7: '', NumpadDecimal: '' };
+function order(o) {
+  if (o === 'jack' && me.jack.down) o = 'pray';
+  if (o === 'talk' || o === 'jack') { once = once || !talking; mode(o === 'jack' ? 'jack' : 'victoria'); return $('cmd').focus(); }
+  if (o === 'advice') return send('victoria what now?', false);
+  if (['astral', 'pray', 'scan', 'shop', 'sell all', 'meld', 'weapon'].includes(o)) return send(o);
+  game.vicOrder(me, o); draw();
+}
+const number = e => { const d = /^[1-9]$/.test(e.key) ? e.key : /^Digit[1-9]$/.test(e.code) && !e.shiftKey && e.key !== "'" ? e.code[5] : ''; const b = d && !e.code.startsWith('Numpad') && [...$('acts').children].filter(b => !b.classList.contains('brace') && b.dataset.c !== '0')[d - 1]; if (!d || !b) return false; /* a key meant for the fight must not answer a question that has just appeared */ if (!b.disabled && !(fought && $('acts').matches('.ask') && performance.now() - askAt < 1200)) send(b.dataset.c); return true; };
+const hint = () => { const typing = !!$('cmd').value; $('khint').textContent = typing ? 'Typing. Enter sends, Esc clears' : 'Numpad walks. A letter starts typing'; $('cmd').placeholder = talking ? `Say something to ${talking === 'jack' ? 'Jack' : 'Victoria'}` : 'Just start typing, such as look'; };
+$('cmd').oninput = hint;
+$('jack').onclick = $('arm').onclick = document.querySelector('#vic .row').onclick = e => { const b = e.target.closest('[data-o]'); if (b) { if (e.detail) b.blur(); order(b.dataset.o); } else if (e.target.closest('#armpic')) send('weapon'); };
+addEventListener('keydown', e => {
+  const c = $('cmd'), k = e.key; if (!me || document.querySelector('dialog[open]') || (e.target !== c && e.target.matches('input')) || e.isComposing) return;
+  if (e.ctrlKey || e.altKey || e.metaKey) return; const does = f => { e.preventDefault(); if (!e.repeat) f(); };
+  if (FKEY[k]) return does(() => order(FKEY[k]));
+  if (k === 'Escape') return does(() => { c.value = ''; if (talking) { once = false; mode(false); } hint(); });
+  const button = e.target.closest('button'), full = !!c.value, type = () => { if (document.activeElement !== c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } };
+  if (!full && !me.limbo && Object.hasOwn(WALK, e.code)) { e.preventDefault(); if (WALK[e.code]) send(WALK[e.code]); return; }
+  if (full && /^Numpad\d$/.test(e.code) && k.length > 1) { e.preventDefault(); type(); c.setRangeText(e.code[6], c.selectionStart, c.selectionEnd, 'end'); return; } /* digits, even with NumLock off */
+  if (!full && (k === 'b' || k === ' ') && !talking && !button && game.foes(me).some(m => m.wind && m.aim === me) && !(me.guard > 0)) return does(() => send('brace')); /* no time to lose */
+  if (!full && !talking && !me.limbo && !e.repeat && !Object.keys(me.alias).some(a => a[0] === k) && number(e)) return e.preventDefault();
+  if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); type(); hi = Math.max(0, Math.min(hist.length, hi + (k === 'ArrowUp' ? -1 : 1))); c.value = hist[hi] || ''; return hint(); }
+  if (k === 'PageUp' || k === 'PageDown') { e.preventDefault(); return log.scrollBy(0, (k === 'PageUp' ? -.8 : .8) * log.clientHeight); }
+  if (k === 'Enter') { if (e.target !== c && !button) does(() => full ? $('form').requestSubmit() : type()); return; }
+  if (k.length === 1 && !(k === ' ' && button)) type(); /* the letter itself lands in the field */
+});
+/* coming back from another window or a click on the page: the keys work at once */
+addEventListener('pointerup', e => { if (me && e.pointerType === 'mouse' && !document.querySelector('dialog[open]') && !e.target.closest('input,button') && !String(getSelection())) $('cmd').focus({ preventScroll: true }); });
+$('voice').onclick = () => { ttsOn = !ttsOn; $('voice').setAttribute('aria-pressed', ttsOn); $('voice').textContent = ttsOn ? 'Voice on' : 'Voice off'; if (ttsOn && me?.vic.last) speak(me.vic.last); else tts?.stop(); };
+function keys() {
+  const v = game.view(me); $('short').innerHTML = v.skills.map(s => `<li><b>${esc(s.short || s.name.slice(0, 3))}</b><span>${esc(s.name)}</span></li>`).join('');
+  $('mineal').innerHTML = Object.keys(me.alias).map(k => `<li><b>${esc(k)}</b><span>${esc(me.alias[k])}</span><button data-r="${esc(k)}" aria-label="Remove ${esc(k)}">Remove</button></li>`).join('') || '<li class="quiet">None yet. Add one below.</li>';
+}
+let fs = 17; try { fs = +localStorage.getItem('lakes.text') || 17; } catch {}
+const size = n => { fs = Math.max(14, Math.min(28, n)); document.documentElement.style.setProperty('--fs', fs + 'px'); log.scrollTop = log.scrollHeight; };
+size(fs); for (const [id, by] of [['small', -1], ['large', 1]]) $(id).onclick = () => { size(fs + by); try { localStorage.setItem('lakes.text', fs); } catch {} };
+$('keysbtn').onclick = () => { keys(); $('keys').showModal(); }; $('kclose').onclick = () => $('keys').close();
+$('mineal').onclick = e => { const b = e.target.closest('button'); if (b) { send('unalias ' + b.dataset.r, false); keys(); } };
+$('addal').onsubmit = e => { e.preventDefault(); const k = $('ak').value.trim().toLowerCase(), c = $('av').value.trim(); if (!/^[a-z0-9]{1,12}$/.test(k) || !c) { $('alnote').textContent = 'The shortcut is one word of letters and digits. Then say what it should do.'; return; } send(`alias ${k} ${c}`, false); keys(); if (me.alias[k]) { $('alnote').textContent = `Saved. Type ${k} to use it.`; $('ak').value = $('av').value = ''; $('ak').focus(); } else $('alnote').textContent = 'That one could not be saved. You may have forty already, or the word is reserved.'; };
+const PAD = [['u', 'Up'], ['n', 'North'], ['d', 'Down'], ['look', 'Look'], ['w', 'West'], ['s', 'South'], ['e', 'East'], ['', '']];
+$('pad').innerHTML = PAD.map(([k, t]) => k ? `<button data-c="${k}">${t}</button>` : '<i class="gap"></i>').join('');
+$('pad').onclick = $('acts').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) { if (e.detail) b.blur(); send(b.dataset.c); } };
+const bar = (id, f, a, b) => { const e = $(id); e.firstChild.style.width = Math.max(0, Math.min(100, f * 100)) + '%'; e.lastChild.textContent = ''; for (const t of [a, b]) { const s = document.createElement('b'); s.style.fontWeight = 400; s.textContent = t; e.lastChild.append(s); } };
+const n = x => Math.round(x).toLocaleString('en-US');
+/* your weapon, always in view, and alive once it is awake */
+let armed = null; const still = calm;
+function armArt(v) { const k = JSON.stringify(v.arm); if (armed?.k !== k) { armed = { k, o: v.arm }; $('armname').textContent = v.arm.name[0].toUpperCase() + v.arm.name.slice(1) + (v.chaos ? `, rank ${v.chaos.rank}` : ''); show(v.arm, $('armpic').firstChild, 160, 64); } const b = document.querySelector('[data-o=meld]'); b.disabled = !v.arm.can || !!v.foe; b.classList.toggle('go', !b.disabled); }
+setInterval(() => { if (me && armed?.o.rank && !document.hidden && !still.matches && $('arm').offsetParent) show(Object.assign({ f: performance.now() / 1000 }, armed.o), $('armpic').firstChild, 160, 64); }, 160);
+/* the fight on the lake: you, Victoria and Jack against the foe, with every blow in light */
+const FXC = ['#c8ccd6', '#e8ecf4', '#7ff0ff', '#6dff9a', '#ffe14a', '#ffa030', '#ff5a3a', '#ff4ad0', '#c070ff']; let duel = null;
+const jolt = g => { if (!g) return; g.step = (g, now) => { const a = (now - (g.hitAt || -9e9)) / 1000; g.hurt = [Math.max(0, 1 - a / .45), Math.max(0, 1 - a / .32), g.slash || .5, 0]; g.gone = g.deadAt ? Math.min(1, (now - g.deadAt) / 1500) : 0; }; };
+function fight(v) {
+  const el = $('duel'), fx = me.hits || []; if (!v.art) { el.hidden = true; duel = null; fx.length = 0; return; }
+  if (v.foe) { const k = v.foe.face + '|' + v.foe.area; if (!duel || duel.k !== k && !fx.some(x => x.dead)) { const c = $('dfoe'); if (duel?.k !== k) { c.glow = null; show({ t: 'face', name: v.foe.face, area: v.foe.area }, c, undefined, undefined, 24); } if (c.glow) { c.glow.deadAt = 0; if (c.glow.kind === 'bust') { c.glow.look = false; c.glow.aim = [.3, 0]; } jolt(c.glow); }
+      if (!duel) for (const [i, name] of [['dme', v.face], ['dvic', 'Victoria'], ['djack', 'Jack']]) { show({ t: 'face', name, area: v.areaId }, $(i)); $(i).glow.look = false; $(i).glow.aim = [-.3, 0]; jolt($(i).glow); } duel = { k }; } duel.end = 0; if (el.hidden) { el.hidden = false; if (!calm.matches) { el.firstChild.animate([{ transform: 'translateX(-90px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'ease-out' }); el.lastChild.animate([{ transform: 'translateX(90px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'ease-out' }); } } }
+  else if (duel && !duel.end) duel.end = performance.now() + 1700; $('dvic').style.display = v.vic.on ? '' : 'none'; $('djack').style.opacity = v.jack.down ? .25 : 1;
+  if (duel?.end && performance.now() > duel.end) { el.hidden = true; duel = null; }
+  if (duel) { fx.filter(x => x.to === 'heal').slice(-3).forEach((x, i) => setTimeout(() => { if (me && duel) blowFx(x); }, 200 + i * 300)); fx.filter(x => x.to !== 'heal').slice(-8).forEach((x, i) => setTimeout(() => { if (me && duel) blowFx(x); }, i * 130)); } fx.length = 0;
+}
+/* Penance: three bolts of light fly from Victoria to you */
+function bolt(x) {
+  const us = $('duel').children[0], a = $('dvic'), b = $('dme'), o = us.getBoundingClientRect(), A_ = a.getBoundingClientRect(), B_ = b.getBoundingClientRect(), quiet = calm.matches, make = (c, t, p) => { const e = document.createElement('div'); e.className = c; e.textContent = t; p.append(e); return e; };
+  if (x.i === 0) { const l = make('pen', '\u2726 PENANCE \u2726', us); l.style.top = $('duel').getBoundingClientRect().top - o.top + 4 + 'px'; if (quiet) setTimeout(() => l.remove(), 1600); else l.animate([{ opacity: 0, transform: 'translateX(-50%) scale(1.7)', letterSpacing: '18px' }, { opacity: 1, transform: 'translateX(-50%) scale(1)', letterSpacing: '4px', offset: .18 }, { opacity: 1, transform: 'translateX(-50%) scale(1)', offset: .75 }, { opacity: 0, transform: 'translateX(-50%) translateY(-22px) scale(1)' }], { duration: 2100 }).onfinish = () => l.remove(); }
+  const land = () => { const m = make('num heal', '+' + n(x.d), us); m.style.left = B_.left - o.left + B_.width * (.25 + .25 * x.i) + 'px'; m.style.top = B_.height * (.55 - .12 * x.i) + 'px'; if (quiet) return setTimeout(() => m.remove(), 1600); m.animate([{ transform: 'translate(-50%,16px) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-6px) scale(1.3)', opacity: 1, offset: .15 }, { transform: 'translate(-50%,-26px) scale(1)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-52px) scale(1)', opacity: 0 }], { duration: 1700, easing: 'ease-out' }).onfinish = () => m.remove(); b.animate([{ filter: 'none' }, { filter: 'brightness(1.9) drop-shadow(0 0 16px #ffe14a)', offset: .25 }, { filter: 'none' }], { duration: 420 }); };
+  if (quiet || !B_.width) return land(); const seen = A_.width > 0, x0 = seen ? A_.left - o.left + A_.width * .5 : B_.left - o.left - 180, y0 = seen ? A_.top - o.top + A_.height * .28 : -20, x1 = B_.left - o.left + B_.width * .5, y1 = B_.top - o.top + B_.height * (.3 + .14 * x.i), up = -70 + 50 * x.i, P = f => [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + up * Math.sin(f * Math.PI)], e = make('bolt', '', us), K = [];
+  for (let i = 0; i <= 10; i++) { const f = i / 10, [X, Y] = P(f), [X2, Y2] = P(f + .05); K.push({ transform: `translate(${X}px,${Y}px) rotate(${Math.atan2(Y2 - Y, X2 - X)}rad)`, opacity: i ? 1 : 0 }); } e.style.left = e.style.top = 0; e.animate(K, { duration: 420, easing: 'ease-in' }).onfinish = () => { e.remove(); if (me && duel) land(); };
+}
+function blowFx(x) {
+  if (x.to === 'heal') return bolt(x);
+  const foe = x.to === 'foe', side = $('duel').children[foe ? 1 : 0], c = $(foe ? 'dfoe' : 'dme'), g = c.glow, now = performance.now(); if (g) { g.hitAt = now; g.slash = Math.random(); if (foe && x.dead) g.deadAt = now; } if (calm.matches) return;
+  $(foe ? 'dme' : 'dfoe').animate([{ transform: 'none' }, { transform: `translateX(${foe ? 46 : -46}px) scale(1.06)`, offset: .35 }, { transform: 'none' }], { duration: 330, easing: 'ease-out' });
+  const m = document.createElement('div'), col = x.n >= LAKES.CHAOTIC ? '#ff5cf4' : FXC[Math.min(FXC.length - 1, Math.floor(x.n / 2.6))]; m.className = 'num'; m.textContent = n(x.d) + (x.crit ? '!' : ''); m.style.color = foe ? col : '#ff6a5a'; m.style.fontSize = Math.min(58, 20 + x.n * 1.4 + (x.crit ? 9 : 0)) + 'px'; side.append(m); const dx = (Math.random() - .5) * 110;
+  m.animate([{ transform: 'translate(-50%,20px) scale(.4)', opacity: 0 }, { transform: `translate(calc(-50% + ${dx * .5}px),-14px) scale(1.25)`, opacity: 1, offset: .16 }, { transform: `translate(calc(-50% + ${dx}px),-66px) scale(1)`, opacity: 0 }], { duration: 1250, easing: 'cubic-bezier(.2,.8,.4,1)' }).onfinish = () => m.remove();
+  if (x.big || x.n >= LAKES.CHAOTIC || x.crit && x.n > 9) $('scene').animate([0, 7, -6, 4, -3, 0].map(d => ({ transform: `translate(${d}px,${-d / 2}px)` })), { duration: 340 });
+}
+function draw() {
+  if (!me) return; const v = game.view(me);
+  if (own !== v.face) { own = v.face; show({ t: 'face', name: own, area: 'starlake' }, $('mine')); if (me.limbo) mode(false); }
+  sceneArt(v); kneel(v); armArt(v);
+  bar('jhp', v.jack.hp, v.jack.down ? 'Fainted' : Math.round(v.jack.hp * 100) + '%', ''); { const b = document.querySelector('[data-o=pray]'); b.disabled = !v.jack.down || v.jack.praying || !!v.foe; b.classList.toggle('go', !b.disabled); b.hidden = !v.jack.down; document.querySelector('[data-o=jack]').hidden = v.jack.down; }
+  $('room').textContent = v.room; $('area').textContent = v.area; $('next').textContent = v.hint;
+  $('pname').textContent = v.shown; $('pinfo').textContent = `Level ${n(v.level)} ${v.sex ? v.sex === 'm' ? 'male ' : 'female ' : ''}${v.race} ${v.cls}`;
+  bar('hp', v.hp / v.maxHp, 'Health', `${n(v.hp)} / ${n(v.maxHp)}`); bar('mp', v.mana / v.maxMana, 'Mana', `${n(v.mana)} / ${n(v.maxMana)}`); bar('xp', v.xp / 100, `Level ${n(v.level)}`, Math.floor(v.xp) + '% to next');
+  $('foe').style.visibility = v.foe ? '' : 'hidden'; const mug = $('mug'), who = ''; if (mug.dataset.w !== who) { mug.dataset.w = who; mug.hidden = !who; $('map').style.display = who ? 'none' : ''; if (who) { mug.glow = null; show({ t: 'face', name: v.foe.face, area: v.foe.area }, mug); } } fight(v);
+  $('vbond').textContent = v.vic.on ? 'Banshee Queen. ' + v.vic.bond[0].toUpperCase() + v.vic.bond.slice(1) + '.' : 'Waiting at the temple.'; const lab = { heal: v.vic.wait ? `${v.vic.wait} s` : 'Heal', astral: 'Astral', advice: 'Advice', talk: 'Talk', follow: v.vic.on ? 'Wait' : 'Come', chat: v.vic.talk ? 'Quiet' : 'Chatty', shop: 'Shop', 'sell all': 'Sell', scan: 'Scan' }; for (const b of document.querySelectorAll('#vic [data-o]')) if (b.lastChild.textContent !== lab[b.dataset.o]) b.lastChild.textContent = lab[b.dataset.o]; if (v.foe) bar('foe', v.foe.hp, v.foe.name, v.foe.n > 1 ? `and ${v.foe.n - 1} more` : 'level ' + n(v.foe.lv)); bar('grace', v.vic.grace / 100, 'Grace', Math.round(v.vic.grace) + '%');
+  for (const b of $('pad').querySelectorAll('button')) if (b.dataset.c !== 'look') b.disabled = !v.exits.includes(b.dataset.c);
+  const xs = v.map.map(r => r.x), ys = v.map.map(r => r.y), x0 = Math.min(...xs), y0 = Math.min(...ys), W = Math.max(...xs) - x0 + 1, H = Math.max(...ys) - y0 + 1, S = 40, m = $('map'); m.setAttribute('viewBox', `0 0 ${W * S} ${H * S}`);
+  const pos = {}; v.map.forEach(r => pos[r.x + ',' + r.y] = r); let o = '';
+  for (const r of v.map) { const x = (r.x - x0) * S + 20, y = (r.y - y0) * S + 20; if (pos[(r.x + 1) + ',' + r.y]) o += `<path stroke="#5555ff" stroke-width="4" d="M${x} ${y}h${S}"/>`; if (pos[r.x + ',' + (r.y + 1)]) o += `<path stroke="#5555ff" stroke-width="4" d="M${x} ${y}v${S}"/>`; }
+  for (const r of v.map) { const x = (r.x - x0) * S + 20, y = (r.y - y0) * S + 20, c = r.here ? '#ffff55' : r.tag === 'lair' ? '#ff5555' : r.seen ? '#00aaaa' : '#000055'; o += `<g><title>${r.seen || r.tag === 'lair' ? esc(r.name) : 'Not yet seen'}</title><rect x="${x - 11}" y="${y - 11}" width="22" height="22" rx="5" fill="${c}" stroke="#7f8fff" stroke-width="${r.seen ? 0 : 1.5}"/></g>`; } if (m.dataset.o !== o) { m.innerHTML = o; m.dataset.o = o; }
+  if (!v.ask) fought = !!v.foe; const a = [], num = () => a.filter(b => !b.includes('"brace"')).length, add = (t, c, k = '', off) => a.push(`<button class="${k}" data-c="${esc(c)}"${off ? ' disabled' : ''}>${num() < 9 ? `<small>${num() + 1}</small>` : ''}${esc(t)}</button>`);
+  if (!!(v.ask && !v.limbo) !== $('acts').classList.contains('ask')) { $('acts').classList.toggle('ask', !!(v.ask && !v.limbo)); if (v.ask) askAt = performance.now(); }
+  if (v.limbo) { if (v.limbo.s === 'riddle') { const B = (t, k = '') => a.push(`<button class="${k}" data-c="${esc(t)}">${esc(t)}</button>`); B('Victoria, help me please', 'skill'); B('Jack, help me please', 'go'); B('Another riddle'); B('Repeat the riddle'); } }
+  else if (v.ask) { v.ask.opts.forEach((t, i) => add(t, String(i + 1))); a.push('<button data-c="0">Not now</button>'); }
+  else if (v.foe) { if (v.foe.wind && !v.foe.guard) a.push('<button class="brace" data-c="brace">BRACE! (B)</button>'); v.skills.forEach(s => add(s.name + (s.cd ? ` (${s.cd})` : s.short ? ` [${s.short}]` : ''), s.name, 'skill', s.cd || !s.ok)); add(`Potion (${v.potions})`, 'quaff', 'good', !v.potions); add('Flee', 'flee', 'foe'); }
+  else {
+    const seen = {}; v.mobs.forEach(b => { seen[b.name] = (seen[b.name] || 0) + 1; add(`Attack ${b.name.replace(/^(an?|the) /i, '')} (${b.lv})`, `kill ${seen[b.name]}.${b.name}`, 'foe'); });
+    const G = v.go; if (G) { if (G.open) add('Continue the quest', 'quest', 'go'); else if (G.way) add('Quest: ' + G.way, G.way, 'go'); if (G.dig) add('Dig here', 'dig', 'go'); if (G.accuse) add('Accuse somebody', 'accuse', 'go'); }
+    if (!me.quest) add('Choose a quest', 'quest', 'go'); else if (v.go.kind === 'mystery') add('Clues', 'clues');
+    if (v.areaId !== 'mirrormere') add('Scan', 'scan');
+    if (v.arm.can) add(v.chaos ? 'Meld orbs' : 'Wake your weapon', 'meld', 'go');
+    if (v.better) add('Wear better gear', 'wear all', 'good');
+    if (v.vic.on) add('Victoria\'s shop', 'shop', 'skill'); if (v.spare && v.vic.on && v.tag !== 'shop') add(`Sell spare gear (${v.spare})`, 'sell all');
+    if (v.jack.down && !v.jack.praying) add('Pray for Jack', 'pray', 'go');
+    ({ dock: () => { if (v.vic.on) return; const t = game.huntArea(me); if (t.id !== v.areaId) add('Travel to ' + t.name, 'travel ' + t.id); if (v.areaId !== 'mirrormere') add('Ferry to town', 'travel town'); add('All lakes', 'areas'); }, shop: () => { add('Shop', 'list'); add('Sell spare gear', 'sell all'); add('Buy 5 potions', 'buy 5 potions'); }, quest: () => { add('Spend quest points', 'quest buy'); add('Rank', 'rank'); },  arena: () => add('Challenge a gladiator', 'challenge', 'foe'), tavern: () => { add('Play dice', 'dice'); add('Who is for hire?', 'hire'); ['shieldmate', 'healer', 'sellsword'].forEach(c => add('Hire ' + c, 'hire ' + c)); } }[v.tag] || (() => {}))();
+    if (v.pose !== 'standing') add('Stand up', 'stand'); else if (v.hp < v.maxHp * .95 || v.mana < v.maxMana * .8) add('Rest', 'rest', 'good');
+    if (me.level === 100 && !me.mastery && !me.cls2) { add('Master one class', 'choose single', 'skill'); add('Learn a second class', 'choose', 'skill'); }
+    if (v.vic.on) { const t = game.huntArea(me); if (t.id !== v.areaId) add('Astral to ' + t.name, 'astral ' + t.id); add('Astral: all places', 'astral'); }
+    if (v.areaId !== 'mirrormere') add('Recall', 'recall'); add('Weapon', 'weapon'); add('Inventory', 'inventory'); add('Equipment', 'equipment'); add('Score', 'score'); add('Skills', 'skills'); add('Help', 'help');
+  }
+  const h = a.join(''); if (h !== lastActs) { const el = $('acts'), had = el.contains(document.activeElement) ? document.activeElement.dataset.c : null, x = el.scrollLeft; el.innerHTML = h; el.scrollLeft = x; lastActs = h; if (had) [...el.children].find(b => b.dataset.c === had)?.focus(); }
+  if (stick) log.scrollTop = log.scrollHeight;
+  const oc = { crimson: '#ff5555', azure: '#5599ff', verdant: '#55ff55', golden: '#ffff55', umbral: '#ff55ff' }; $('orbs').innerHTML = L.COLOURS.map(c => `<span title="${c} orbs"><i style="background:${oc[c]}"></i>${v.orbs[c] || 0}</span>`).join('');
+  $('extra').textContent = `${n(v.gold)} gold, ${n(v.qp)} quest points, ${v.potions} potions.` + (v.fx.length ? ` Active: ${v.fx.join(', ')}.` : '') + (disk && disk.state === 'ready' && disk.saved ? ` Saved in ${disk.folder} at ${clockTime(disk.saved)}.` : '') + (disk ? '' : account.ok ? account.at ? ` Saved in your account at ${clockTime(account.at)}.` : '' : ' Saved in this browser only.');
+}
+addEventListener('visibilitychange', () => { if (document.hidden && me) game.save(me); }); addEventListener('pagehide', () => { if (me) game.save(me); });
+/* carry on after the page is updated */
+const h = window.claude?.hot; h?.snapshot?.(() => me ? { d: game.data(me) } : { n: $('name').value }); const boot = s => { if (s?.d) play(s.d); else if (s?.n) $('name').value = s.n; }; h?.ready ? h.ready(boot) : boot(h?.data);
+}
+</script>
+</body>
+</html>
