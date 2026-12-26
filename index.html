@@ -21,6 +21,8 @@ button:hover{border-color:#fff}button:disabled{opacity:.45;cursor:default}
 canvas,svg{display:block}canvas{image-rendering:pixelated}
 input{background:#000;border:2px solid var(--rim);min-height:44px;padding:4px 12px;font-size:16px}
 
+#loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 110%,#12323a,#04060f 70%);text-align:center}#loading>div{width:min(88vw,560px);min-height:230px}#loading b{display:block;font-size:clamp(28px,4vw,44px);color:#ffe07a;letter-spacing:2px}#track{height:22px;margin:22px 0 10px;border:2px solid #5555ff;background:#000}#track i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#55ffff 0 10px,#00aaaa 10px 12px);transition:width .25s}#loading p{margin:0 0 16px;color:var(--mist)}
+#diskinfo{flex:1}#disk.need{border:2px solid #ffff55;background:#2a2600;padding:8px 12px;color:#fff}#disk{color:var(--mist)}#gpu{margin:0}
 #start{height:100%;overflow:auto}
 #cover canvas{width:100%}
 #desk{padding:18px max(4vw,16px) 40px;display:grid;gap:22px;max-width:1240px;margin:auto}
@@ -44,7 +46,7 @@ input{background:#000;border:2px solid var(--rim);min-height:44px;padding:4px 12
 #cmdbar{grid-area:cmd;position:relative;z-index:2;background:#0d1118;padding:5px 16px 8px;border-top:2px solid var(--acc)}#cmdbar button{min-height:30px;font-size:14px;padding:0 9px}#cmd{min-height:36px}
 /* one slim row: the keys 1 to 9 always show, what has no key may fall off */#acts{display:flex;flex-wrap:wrap;gap:5px;height:38px;overflow:hidden;padding:3px}#acts.two{height:73px}#acts button{flex:none}
 #acts small{font-size:15px;font-weight:700;color:#ffff55;margin-right:7px}
-#acts.ask{height:auto;max-height:34vh;overflow-y:auto}#acts.ask button{flex:1 1 auto;text-align:left;background:#12323a;border-color:#8fdde2}#acts .brace{order:-1;background:#c00000;border-color:#ffff55;color:#fff;font-weight:600;animation:throb .5s alternate infinite}@keyframes throb{to{background:#ff5500}}#acts .foe{background:#8c0000;border-color:#ff5555}#acts .skill{background:#6a006a;border-color:#ff55ff}#acts .go{background:#ffff55;border-color:#fff;color:#000}#acts .go small{color:#000}#acts .good{background:#006400;border-color:#55ff55}
+#acts.ask{height:auto;max-height:34vh;overflow-y:auto}#acts.ask button{flex:1 1 auto;text-align:left;background:#12323a;border-color:#8fdde2}#acts .brace{order:-1;background:#c00000;border-color:#ffff55;color:#fff;font-weight:600;animation:throb .5s alternate infinite}@keyframes throb{to{background:#ff5500}}#acts .foe{background:#8c0000;border-color:#ff5555}.WORTHLESS{color:#b9bfce}.EASY{color:#7dff8a}.HARD{color:#ffd24a}.SUICIDE{color:#fff;background:#ff1a1a;padding:0 3px}#acts .skill{background:#6a006a;border-color:#ff55ff}#acts .go{background:#ffff55;border-color:#fff;color:#000}#acts .go small{color:#000}#acts .good{background:#006400;border-color:#55ff55}
 form{display:flex;gap:8px;margin:0}
 #cmd{flex:1}
 #talk[aria-pressed=true]{background:#ff55ff;color:#000;border-color:#fff}.talking #cmd{border-color:#ff55ff}
@@ -64,7 +66,7 @@ form{display:flex;gap:8px;margin:0}
 #prayer{grid-area:log;align-self:start;height:64%;position:relative;z-index:1;border-bottom:3px solid #ffff55;background:#000}#prayer canvas{width:100%;height:100%}#prayer p{position:absolute;left:0;bottom:0;margin:0;padding:5px 12px;background:#000;color:#f0dc82}#prayer button{position:absolute;right:8px;bottom:8px}
 #vic b{font-weight:400;font-size:20px;line-height:1;color:#ff9bff;display:block}
 #vic .row{grid-column:1/3;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}kbd{font:inherit;font-size:13px;color:#ffff55;border:1px solid;padding:0 2px;margin-right:4px}#voice{grid-column:1/4}#vic .row button{min-height:28px;font-size:14px;white-space:nowrap;padding:1px 3px;background:#6a006a;border-color:#ff55ff}
-#orbs{display:flex;gap:9px;flex-wrap:wrap}#orbs span{display:flex;align-items:center;gap:4px}#orbs i{width:12px;height:12px;border-radius:50%}#extra{margin:0;font-size:13px;line-height:1.3}#extra:empty{display:none}
+#orbs{display:flex;gap:9px;flex-wrap:wrap}#orbs span{display:flex;align-items:center;gap:4px}#orbs i{width:12px;height:12px;border-radius:50%}#extra{margin:0;font-size:13px;line-height:1.3}#extra:empty{display:none}#keepit{min-height:28px;font-size:13px;padding:2px 6px}
 dialog{background:var(--pool);color:var(--foam);border:3px double #ffff55;padding:18px;width:min(94vw,620px);max-height:88vh;overflow:auto}dialog::backdrop{background:#000b}
 #help{width:min(96vw,900px);height:88vh;padding:0;background:#0d1118}#help[open]{display:flex;flex-direction:column}#hbar{display:flex;gap:8px;padding:12px;background:var(--pool);border-bottom:2px solid var(--rim)}#hq{flex:1}
 #hbody{flex:1;overflow-y:auto;padding:14px 18px 28px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs,17px);line-height:1.55;outline:0}#hbody.list{white-space:normal}
@@ -91,19 +93,20 @@ canvas.glow{image-rendering:auto}#cover canvas{height:clamp(200px,min(31vw,36vh)
 </style>
 </head>
 <body>
+<div id="loading" hidden><div><b>Lakes of Legends</b><div id="track" role="progressbar" aria-label="Preparing the pictures" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="loadnote" role="status">Preparing the pictures</p><button id="skip" hidden>Play now, the rest follows</button></div></div>
 <main id="start">
   <h1 id="cover" aria-label="Lakes of Legends"></h1>
   <div id="desk">
     <p id="tag">Thirteen lakes. A thousand and one levels. One eternal weapon. Victoria, who has opinions. And Jack, who is a dog.</p>
+    <p class="quiet" id="gpu" role="status" hidden></p>
+    <div id="disk" class="row" hidden><button id="folder">Choose the folder</button><span id="diskinfo" role="status"></span></div>
     <section id="saved" hidden><h2>Your characters</h2><div class="picks" id="chars"></div></section>
     <section><h2>A new character</h2><div class="row"><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Name, letters only" aria-label="Character name"></div></section>
     <section><h2>Man or woman</h2><div class="row" id="sexes"><button data-s="m" aria-pressed="true">Man</button><button data-s="f" aria-pressed="false">Woman</button></div></section>
     <section><h2>Race</h2><div class="picks" id="races"></div></section>
     <section><h2>Class</h2><div class="picks" id="classes"></div></section>
     <div><div class="row"><button class="go" id="begin">Step into the mist</button><span id="warn" role="alert"></span></div>
-    <div id="disk" class="row" hidden><button id="folder">Choose the folder</button><span id="diskinfo" role="status"></span></div>
     <details id="carry"><summary>Move a character to another computer</summary><p class="quiet">Press Copy here, and send yourself the text. On the other computer, paste it in this box and press Load.</p><textarea id="ctext" rows="4" spellcheck="false" aria-label="Characters as text"></textarea><div class="row"><button id="cout">Copy</button><button id="cin">Load</button><span id="cnote" role="status"></span></div></details>
-    <p class="quiet" id="gpu" role="status" hidden></p>
     <p class="quiet" id="saveinfo">Characters are saved in this browser.</p>
     <p class="quiet">A tribute to Legends of the Lakes, written from scratch, with a nod to the Chaos weapons of Chaos MUD. <span id="live">When you talk to Victoria or Jack, Claude answers for them, using your own Claude plan. </span>Not the original code or areas.</p></div>
   </div>
@@ -121,6 +124,7 @@ canvas.glow{image-rendering:auto}#cover canvas{height:clamp(200px,min(31vw,36vh)
     <section id="jack" aria-label="Jack"><canvas id="jface" width="64" height="48"></canvas><div><b>Jack</b><div class="bar" id="jhp"><i></i><span></span></div></div><button data-o="jack"><kbd>F10</kbd>Talk</button><button data-o="pray"><kbd>F10</kbd>Pray</button></section>
     <div id="view"><div class="bar" id="foe" hidden><i></i><span></span></div><div id="duel" hidden><div class="side us"><canvas id="djack"></canvas><canvas id="dvic"></canvas><canvas id="dme"></canvas></div><div class="side them"><canvas id="dfoe"></canvas></div></div><svg id="map" role="img" aria-label="Map of this lake"></svg></div>
     <div id="pad"></div>
+    <button id="keepit" class="go" hidden>Not saved in Archief yet. Choose the folder</button>
     <div class="quiet" id="extra"></div>
   </aside>
   <dialog id="help" aria-label="Help"><div id="hbar"><input id="hq" type="search" placeholder="Look something up" aria-label="Look something up" autocomplete="off"><button id="hback">Topics</button><button id="hclose">Close</button></div><div id="hbody" tabindex="-1"></div></dialog>
@@ -132,6 +136,7 @@ canvas.glow{image-rendering:auto}#cover canvas{height:clamp(200px,min(31vw,36vh)
     <form id="addal" style="flex-wrap:wrap;margin-top:12px"><input id="ak" maxlength="12" placeholder="mt" aria-label="Shortcut"><input id="av" placeholder="cast mind thrust" aria-label="What it does"><button class="go">Add</button></form>
     <p class="quiet" id="alnote">Chain commands with a semicolon, such as: kill rat;mt</p><button id="kclose">Close</button></dialog>
 </main>
+<script>/* opened as a file on your own computer: save in a folder there */ if (location.protocol === 'file:') document.write('<script src="disk.js"><\/script>');</script>
 <script src="world.js"></script>
 <script src="victoria.js"></script>
 <script src="quests.js"></script>
@@ -160,26 +165,38 @@ function show(o, c, w, h, fps) {
   if (o.t === 'face' && window.LAKES_GLOW?.who(o.name)) { paint(o, c, w, h); return glow(c, { kind: 'bust', name: o.name, aim: [0, 0], look: true }); }
   if (!G) { paint(o, c, w, h); return c; } const image = paint(o, c.glow?.image || canvas(), w, h); if (!c.glow) { c.width = image.width; c.height = image.height; c.getContext('2d').drawImage(image, 0, 0); } if (c.glow?.image) { c.glow.stale = true; c.glow.done = ''; return c; } return glow(c, { kind: 'pic', image, live: o.t === 'face', stale: true }, fps);
 }
-let slow = 1, beat = 0, pace = 16;
+let slow = 1, beat = 0, pace = 16, loading = false, falls = 0; const tried = !!G;
 function shine(now) {
   requestAnimationFrame(shine); if (document.hidden) { beat = 0; return; } if (beat) pace += (Math.min(400, now - beat) - pace) * .05; beat = now; slow = Math.min(5, Math.max(1, pace / 30)); /* a slow computer gets fewer pictures a second */
-  if (!G) return; if (G.isLost()) { G = null; setTimeout(() => { try { G = window.LAKES_GLOW.open(document); } catch {} }, 1500); return; }
+  if (!G) return; if (G.isLost()) { G = null; if (++falls < 3) setTimeout(() => { try { G = window.LAKES_GLOW.open(document); } catch {} }, 1500); return; } if (loading) return;
   const due = []; for (const c of lively) { if (!c.isConnected) { lively.delete(c); continue; } const g = c.glow; if (now - g.at >= 1000 * slow / g.fps - 4) due.push(c); }
   due.sort((a, b) => a.glow.at - b.glow.at); const t0 = performance.now(), dpr = Math.min(2, devicePixelRatio || 1);
   for (const c of due) {
     if (performance.now() - t0 > 9) break; const g = c.glow, b = c.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > innerHeight) { g.at = now; continue; }
-    const W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr), px = Math.max(1, Math.round((g.px || (W / dpr > 1100 ? 5 : W / dpr > 560 ? 4 : W / dpr > 190 ? 3 : 2)) * dpr)), key = [W, H, px, g.name, g.place, g.seed].join(); if (calm.matches && g.done === key) { g.at = now; continue; }
+    const W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr), px = Math.max(1, Math.round((g.px || (W / dpr > 1100 ? 5 : W / dpr > 560 ? 4 : W / dpr > 190 ? 3 : 2)) * dpr)), key = [W, H, px, g.name, g.kind].join(); if (calm.matches && g.done === key) { g.at = now; continue; }
     if (g.look && !calm.matches) { const k = .18, x = Math.max(-1, Math.min(1, (mouse.x - b.left - b.width / 2) / 700)), y = Math.max(-1, Math.min(1, (mouse.y - b.top - b.height / 2) / 600)); g.aim[0] += (-x * .36 - g.aim[0]) * k; g.aim[1] += (y * .2 - g.aim[1]) * k; }
-    if (g.place === 'logo' && g.of !== key) { g.of = key; g.image = window.LAKES_GLOW.letters(document, Math.ceil(W / px), Math.ceil(H / px)); } if (g.step && !calm.matches) g.step(g, now);
+    if (g.kind === 'lake' && g.of !== key) { g.of = key; g.image = window.LAKES_GLOW.letters(document, Math.ceil(W / px), Math.ceil(H / px)); } if (g.step && !calm.matches) g.step(g, now);
     g.fresh = g.stale; if (G.draw(g, c, W, H, px, calm.matches ? 4 : now / 1000 % 3600)) { g.stale = false; g.at = now; g.done = key; c.classList.add('glow'); } else { g.at = now - 1000 / g.fps + 120; c.classList.toggle('glow', false); }
   }
 }
 requestAnimationFrame(shine);
-function cover() { const w = $('start').clientWidth || innerWidth, big = w > 700; if (G && $('cover').firstChild) return; $('cover').replaceChildren(glow(paint({ t: 'logo' }, canvas(), big ? 300 : 96, big ? 84 : 56), { kind: 'lake', place: 'logo' }, 24)); }
+function cover() { const w = $('start').clientWidth || innerWidth, big = w > 700; if (G && $('cover').firstChild) return; $('cover').replaceChildren(glow(paint({ t: 'logo' }, canvas(), big ? 300 : 96, big ? 84 : 56), { kind: 'lake' }, 24)); }
 const tint = v => document.documentElement.style.setProperty('--acc', ACC[v.limbo ? 'darkness' : v.areaId]); /* every lake has its own colour */
-/* says why the simple pictures show, and what to do about it */
-const gpu = () => { const st = G ? G.state() : { is: 'off' }, el = $('gpu'); el.hidden = st.is === 'ok' || st.is === 'wait'; if (!el.hidden) el.textContent = st.is === 'off' ? 'You see the simple pictures, because this browser is not using the graphics card. For the moving ones in Chrome: open Settings, then System, switch on "Use graphics acceleration when available", and press Relaunch.' : `You see the simple pictures, because the graphics card refused the moving ones: ${st.why}`; };
-gpu(); setInterval(() => { if (!me) gpu(); }, 3000);
+/* gets every moving picture ready before the game starts, with a bar. It never keeps you out: there is a button after
+   four seconds, it steps aside by itself when nothing happens for a while, and the rest is then prepared during play */
+function preload() {
+  const t0 = performance.now(); let n = -1, moved = t0, shut = !G; const bar = $('track'), close = () => { shut = true; loading = false; $('loading').hidden = true; }; loading = !shut; $('loading').hidden = shut; $('skip').onclick = close;
+  const note = s => { $('gpu').hidden = !s; $('gpu').textContent = s; };
+  const go = () => {
+    if (!G) { close(); return note(falls > 2 || !tried ? 'You see the simple pictures: ' + (tried ? 'the graphics card stopped drawing the moving ones. Restart Chrome to try again.' : 'this browser has no access to the graphics card. In Chrome: Settings, System, "Use graphics acceleration when available", then Relaunch.') : '') || setTimeout(() => { if (G) go(); else note('You see the simple pictures: the graphics card stopped drawing the moving ones. Restart Chrome to try again.'); }, 4000); }
+    const p = G.preload(), now = performance.now(), pct = Math.round(100 * p.done / p.all); if (p.done !== n) { n = p.done; moved = now; }
+    bar.firstChild.style.width = pct + '%'; bar.setAttribute('aria-valuenow', pct); $('loadnote').textContent = `Preparing the pictures: ${p.done} of ${p.all}` + (now - t0 > 6000 ? '. The first time takes longest.' : ''); $('skip').hidden = now - t0 < 4000;
+    if (p.done >= p.all) { close(); return note(p.bad ? `${p.bad} of the ${p.all} moving pictures do not work on this graphics card, so those stay simple. It says: ${G.why()}` : ''); }
+    if (!shut && now - moved > 25000) close(); if (shut) note(`The moving pictures are still being prepared: ${p.done} of ${p.all}. You can already play.`);
+    setTimeout(go, shut ? 250 : 40);
+  }; go();
+}
+preload();
 cover(); show({ t: 'face', name: 'Victoria', area: 'firstwater' }, $('vface')); show({ t: 'face', name: 'Jack', area: 'mirrormere' }, $('jface'));
 addEventListener('resize', () => { me ? draw() : cover(); });
 
@@ -212,14 +229,15 @@ async function join(n = 0) {
 
 /* the version for your own computer: a save file in a folder of yours (disk.js) */
 const clockTime = t => new Date(t).toTimeString().slice(0, 5);
-const diskText = () => disk.state === 'unable' ? 'This browser cannot save in a folder. Open this file with Chrome or Edge on your computer.' : disk.state === 'ready' ? `Saving in the folder ${disk.folder}${disk.saved ? ', last at ' + clockTime(disk.saved) : ''}.` : disk.state === 'ask' ? `Click your character and choose Allow, and your save file in ${disk.folder} is used again.` : disk.state === 'lost' ? `The folder ${disk.folder} cannot be reached. Choose it again.` : `Choose the folder ${disk.FOLDER} on your desktop, once. Your characters are then saved there.`;
+const diskText = () => disk.state === 'unable' ? 'This browser cannot save in a folder. Open this file with Chrome or Edge on your computer.' : disk.state === 'ready' ? `Saving in the folder ${disk.folder}${disk.saved ? ', last at ' + clockTime(disk.saved) : ''}.` : disk.state === 'ask' ? `Click your character and choose Allow, and your save file in ${disk.folder} is used again.` : disk.state === 'lost' ? `The folder ${disk.folder} cannot be reached. Choose it again.` : `Choose the folder ${disk.FOLDER} on your desktop, once. Until then your characters are only kept in this browser.`;
 function fromDisk() { if (disk.found) { disk.merge(store, disk.found); disk.found = null; keep(); disk.write(store); } }
 /* asks for the folder on the click that starts the game, so there is nothing else to press */
 async function folder(fresh) { if (!disk) return; if (await disk.ask(fresh)) fromDisk(); }
 told(); join();
+$('keepit').onclick = async e => { if (e.detail) e.target.blur(); await folder(); if (me) { game.save(me); draw(); } };
 if (disk) {
   $('disk').hidden = false; $('live').textContent = ''; $('folder').hidden = !disk.able; $('saveinfo').textContent = 'A copy is also kept in this browser.'; let was = '';
-  disk.onChange = () => { $('diskinfo').textContent = diskText(); $('folder').textContent = disk.state === 'ready' ? 'Use another folder' : 'Choose the folder'; if (me && was === 'ready' && disk.state !== 'ready') print('{RYour save file cannot be written just now.{x {YYour character is still saved in this browser. Leave the game and choose the folder again.{x'); was = disk.state; };
+  disk.onChange = () => { $('diskinfo').textContent = diskText(); $('folder').textContent = disk.state === 'ready' ? 'Use another folder' : 'Choose the folder'; $('disk').classList.toggle('need', disk.state !== 'ready'); $('folder').classList.toggle('go', disk.state !== 'ready'); $('keepit').hidden = !disk.able || disk.state === 'ready'; if (me && was === 'ready' && disk.state !== 'ready') print('{RYour save file cannot be written just now.{x {YYour character is still saved in this browser. Leave the game and choose the folder again.{x'); was = disk.state; };
   disk.onChange(); disk.start().then(ok => { if (ok) fromDisk(); if (!me) chars(); });
   $('folder').onclick = async () => { await folder(true); if (!me) chars(); };
 }
@@ -426,19 +444,19 @@ function draw() {
   $('pname').textContent = v.shown; $('pinfo').textContent = `${v.sex ? v.sex === 'm' ? 'male ' : 'female ' : ''}${v.race} ${v.cls}`;
   bar('hp', v.hp / v.maxHp, 'Health', `${n(v.hp)} / ${n(v.maxHp)}`); bar('mp', v.mana / v.maxMana, 'Mana', `${n(v.mana)} / ${n(v.maxMana)}`); bar('xp', v.xp / 100, `Level ${n(v.level)}`, Math.floor(v.xp) + '% to next');
   $('foe').hidden = !v.foe; fight(v);
-  $('vbond').textContent = v.vic.on ? 'Banshee Queen. ' + v.vic.bond[0].toUpperCase() + v.vic.bond.slice(1) + '.' : 'Waiting at the temple.'; const lab = { heal: v.vic.wait ? `${v.vic.wait} s` : 'Heal', astral: 'Astral', advice: 'Advice', talk: 'Talk', follow: v.vic.on ? 'Wait' : 'Come', chat: v.vic.talk ? 'Quiet' : 'Chatty', shop: 'Shop', 'sell all': 'Sell', scan: 'Scan' }; for (const b of document.querySelectorAll('#vic [data-o]')) if (b.lastChild.textContent !== lab[b.dataset.o]) b.lastChild.textContent = lab[b.dataset.o]; if (v.foe) bar('foe', v.foe.hp, v.foe.name, v.foe.n > 1 ? `and ${v.foe.n - 1} more` : 'level ' + n(v.foe.lv)); bar('grace', v.vic.grace / 100, 'Grace', Math.round(v.vic.grace) + '%');
+  $('vbond').textContent = v.vic.on ? 'Banshee Queen. ' + v.vic.bond[0].toUpperCase() + v.vic.bond.slice(1) + '.' : 'Waiting at the temple.'; const lab = { heal: v.vic.wait ? `${v.vic.wait} s` : 'Heal', astral: 'Astral', advice: 'Advice', talk: 'Talk', follow: v.vic.on ? 'Wait' : 'Come', chat: v.vic.talk ? 'Quiet' : 'Chatty', shop: 'Shop', 'sell all': 'Sell', scan: 'Scan' }; for (const b of document.querySelectorAll('#vic [data-o]')) if (b.lastChild.textContent !== lab[b.dataset.o]) b.lastChild.textContent = lab[b.dataset.o]; if (v.foe) bar('foe', v.foe.hp, v.foe.name, v.foe.n > 1 ? `and ${v.foe.n - 1} more` : (v.foe.tag ? `[${v.foe.tag}] ` : 'level ') + n(v.foe.lv)); bar('grace', v.vic.grace / 100, 'Grace', Math.round(v.vic.grace) + '%');
   for (const b of $('pad').querySelectorAll('button')) if (b.dataset.c !== 'look') b.disabled = !v.exits.includes(b.dataset.c);
   const xs = v.map.map(r => r.x), ys = v.map.map(r => r.y), x0 = Math.min(...xs), y0 = Math.min(...ys), W = Math.max(...xs) - x0 + 1, H = Math.max(...ys) - y0 + 1, S = 40, m = $('map'); m.setAttribute('viewBox', `0 0 ${W * S} ${H * S}`);
   const pos = {}; v.map.forEach(r => pos[r.x + ',' + r.y] = r); let o = '';
   for (const r of v.map) { const x = (r.x - x0) * S + 20, y = (r.y - y0) * S + 20; if (pos[(r.x + 1) + ',' + r.y]) o += `<path stroke="#5555ff" stroke-width="4" d="M${x} ${y}h${S}"/>`; if (pos[r.x + ',' + (r.y + 1)]) o += `<path stroke="#5555ff" stroke-width="4" d="M${x} ${y}v${S}"/>`; }
   for (const r of v.map) { const x = (r.x - x0) * S + 20, y = (r.y - y0) * S + 20, c = r.here ? '#ffff55' : r.tag === 'lair' ? '#ff5555' : r.seen ? '#00aaaa' : '#000055'; o += `<g><title>${r.seen || r.tag === 'lair' ? esc(r.name) : 'Not yet seen'}</title><rect x="${x - 11}" y="${y - 11}" width="22" height="22" rx="5" fill="${c}" stroke="#7f8fff" stroke-width="${r.seen ? 0 : 1.5}"/></g>`; } if (m.dataset.o !== o) { m.innerHTML = o; m.dataset.o = o; }
-  if (!v.ask) fought = !!v.foe; const a = [], num = () => a.filter(b => !b.includes('"brace"')).length, add = (t, c, k = '', off) => a.push(`<button class="${k}" data-c="${esc(c)}"${off ? ' disabled' : ''}>${num() < 9 ? `<small>${num() + 1}</small>` : ''}${esc(t)}</button>`);
+  if (!v.ask) fought = !!v.foe; const a = [], num = () => a.filter(b => !b.includes('"brace"')).length, add = (t, c, k = '', off, tag = '') => a.push(`<button class="${k}" data-c="${esc(c)}"${off ? ' disabled' : ''}>${num() < 9 ? `<small>${num() + 1}</small>` : ''}${esc(t)}${tag ? ` <span class="${tag}">[${tag}]</span>` : ''}</button>`);
   if (!!(v.ask && !v.limbo) !== $('acts').classList.contains('ask')) { $('acts').classList.toggle('ask', !!(v.ask && !v.limbo)); if (v.ask) askAt = performance.now(); }
   if (v.limbo) { if (v.limbo.s === 'riddle') { const B = (t, k = '') => a.push(`<button class="${k}" data-c="${esc(t)}">${esc(t)}</button>`); B('Victoria, help me please', 'skill'); B('Jack, help me please', 'go'); B('Another riddle'); B('Repeat the riddle'); } }
   else if (v.ask) { v.ask.opts.forEach((t, i) => add(t, String(i + 1))); a.push('<button data-c="0">Not now</button>'); }
   else if (v.foe) { if (v.foe.wind && !v.foe.guard) a.push('<button class="brace" data-c="brace">BRACE! (B)</button>'); v.skills.forEach(s => add(s.name + (s.cd ? ` (${s.cd})` : s.short ? ` [${s.short}]` : ''), s.name, 'skill', s.cd || !s.ok)); add(`Potion (${v.potions})`, 'quaff', 'good', !v.potions); add('Flee', 'flee', 'foe'); }
   else {
-    const seen = {}; v.mobs.forEach(b => { seen[b.name] = (seen[b.name] || 0) + 1; add(`Attack ${b.name.replace(/^(an?|the) /i, '')} (${b.lv})`, `kill ${seen[b.name]}.${b.name}`, 'foe'); });
+    const seen = {}; v.mobs.forEach(b => { seen[b.name] = (seen[b.name] || 0) + 1; add(`Attack ${b.name.replace(/^(an?|the) /i, '')}`, `kill ${seen[b.name]}.${b.name}`, 'foe', false, b.tag); });
     const G = v.go; if (G) { if (G.open) add('Continue the quest', 'quest', 'go'); else if (G.way) add('Quest: ' + G.way, G.way, 'go'); if (G.dig) add('Dig here', 'dig', 'go'); if (G.accuse) add('Accuse somebody', 'accuse', 'go'); }
     if (!me.quest) add('Choose a quest', 'quest', 'go'); else if (v.go.kind === 'mystery') add('Clues', 'clues');
     if (v.areaId !== 'mirrormere') add('Scan', 'scan');

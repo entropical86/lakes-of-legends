@@ -4,8 +4,9 @@ A MUD in the spirit of Legends of the Lakes, written from scratch. It uses none 
 code or areas, nor any DikuMUD, Merc or Envy code.
 
 ## Play alone
-Open `index.html` in a browser. Keep the other `.js` files beside it. Opened this way, Victoria uses her own written
-lines; on claude.ai she can also answer through Claude.
+Open `index.html` in Chrome or Edge. Keep the other `.js` files beside it. The first time, choose a folder for your
+save file; new versions of the game keep using it. Opened this way, Victoria uses her own written lines; on claude.ai
+she can also answer through Claude.
 
 ## Run it for friends
 You need Node.js 18 or newer, and nothing else.
@@ -48,10 +49,11 @@ Everything else (races, skills, places, creatures, the names of the middle ranks
 - `world.js` holds every room, creature and boss. Add a line to add a room.
 - `help.js` holds the help pages. They read their numbers from the game, so they follow your changes.
 - `art.js` draws every picture in 16 colours. `victoria.js` holds Victoria and Jack.
-- `glow.js` turns the pictures in the browser into moving dots of light on the graphics card (WebGL): the lakes, the logo, and sculpted heads for every race and class, Victoria and Jack. Foes are sculpted from their entry in the art.js `F` table (shape, colour, eyes, mouth, extras), so a new foe there gets a 3D head by itself. Weapons are art.js pictures brought to life. Without WebGL the page shows art.js as it is; telnet always does. The engine reports blows in `p.hits` when a page sets it to an array.
+- `glow.js` turns the pictures in the browser into moving dots of light on the graphics card (WebGL): the logo, and sculpted heads for every race and class, Victoria and Jack. Foes are sculpted from their entry in the art.js `F` table (shape, colour, eyes, mouth, extras), so a new foe there gets a 3D head by itself. Weapons are art.js pictures brought to life. Without WebGL the page shows art.js as it is; telnet always does. The engine reports blows in `p.hits` when a page sets it to an array.
+  Its programs are prepared at the start, behind the progress bar (`ALL`, `preload`). Keep a creature's shape in one place in a shader: Windows copies it into every place that asks for it, and preparing it then takes many times longer.
 - `quests.js` holds the riddles, mysteries, tales, surprises and dice. The top of the file explains how a scene is written.
 - `forsaken.js` holds the Forsaken (Death's riddles, their answers and hints, the minute of contemplation), Penance and Psychic Scream.
-- `disk.js` keeps characters in a save file in a folder you choose; `node build-local.js` makes the one-file version that uses it.
+- `disk.js` keeps characters in a save file in a folder you choose, when the game is opened as a file. `node build-local.js` puts the whole game in one file, handy to send to somebody.
 - `shop.js` holds Victoria's shop: beads, prices and the surprise box.
 - `weapons.js` holds the six weapons of Eternal Chaos: their names, their lore and how they are drawn.
 - `engine.js` starts with races, classes, skills and ranks. `F` holds the balance formulas,

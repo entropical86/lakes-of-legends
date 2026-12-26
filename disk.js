@@ -29,7 +29,7 @@ disk.ask = async (fresh = false) => {
   if (!able) return false; if (open && !fresh) return true;
   if (dir && !fresh && disk.state === 'ask') { try { if (await dir.requestPermission({ mode: 'readwrite' }) === 'granted') return use(); } catch {} set('ask'); return false; }
   let d; try { d = await root.showDirectoryPicker({ id: 'lakes', mode: 'readwrite', startIn: 'desktop' }); } catch (e) { if (e.name !== 'AbortError') set(disk.state, String(e.message || e)); return false; }
-  dir = d; open = false; try { await idb('readwrite', s => s.put(d, 'dir')); } catch {} return use();
+  dir = d; open = false; try { await idb('readwrite', s => s.put(d, 'dir')); } catch {} try { root.navigator.storage.persist(); } catch {} /* ask the browser not to clean it up */ return use();
 };
 /* one write at a time, and only the newest; what is in the file and newer than ours is kept */
 disk.write = store => {
