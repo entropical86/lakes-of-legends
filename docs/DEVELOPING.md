@@ -17,11 +17,15 @@ Plain JavaScript, with no libraries and nothing to install. The same engine runs
 - `weapons.js` holds the six weapons of Eternal Chaos: their names, their lore and how they are drawn.
 - `gear.js` draws the twelve kinds of armour for the equipment screen. The first word of a name (`STUFF`) chooses the metal. `gearOf` in `engine.js` collects what the screen shows.
 - `site/` is the website. It runs the game's own files, so it follows your changes by itself. `node site/build.js` puts it together in `dist/`, with the game in `dist/play/`, and GitHub publishes that after every change to main. After a change to faces, names or the game screen, run `node site/capture.js` (needs Playwright) for new still pictures.
+- `mobile/` is the version for phones: a screen of its own (`index.html`, `style.css`, `app.js`) around the same game files, which `site/build.js` puts next to it. So new rooms, foes and rules appear there by themselves, but a change to the screen in the main `index.html` does not. Look there too when the engine sends a new kind of picture, or `view()` changes.
+  It keeps its characters under a name of their own in localStorage (`lakes.mobile.v1`) and only reads those of the PC version. `qr.js` draws the scan code that carries a character from the PC to the phone. `sw.js` keeps the game on the phone for playing without internet, and brings in new versions whole.
+  To try it: `node site/build.js`, and serve `dist/` over http.
 - `engine.js` starts with races, classes, skills and ranks. `F` holds the balance formulas,
   and `DAMAGE` the ladder of damage words up to CHAOTIC.
 
 ## The tests
 
+- `node test/mobile.js` plays the mobile version on twelve phone sizes, moves a character by scan code, and switches the internet off (needs Playwright). `SHOTS=<folder>` saves what it sees.
 - `node test/guide.js` checks that the [command guide](COMMANDS.md) names every command, short form, skill, lake and F key. Run it after you add one.
 - `node test/features.js`, `node test/server.js` and `node test/play.js mage thief elf 1` check it.
   The last one is a bot that plays from level 1 to Legend. `node test/probe.js` measures fights.

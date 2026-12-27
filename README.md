@@ -12,7 +12,7 @@ It also knows how old you are. The letters get bigger with one button, your comp
 
 *Thirteen lakes. A thousand and one levels. One eternal weapon. Victoria, who has opinions. And Jack, who is a dog.*
 
-[**Play now**](https://entropical86.github.io/lakes-of-legends/) · [Command guide](docs/COMMANDS.md) · [Run it for friends](#run-it-for-friends) · [How it is built](docs/DEVELOPING.md)
+[**Play now**](https://entropical86.github.io/lakes-of-legends/) · [On your phone](https://entropical86.github.io/lakes-of-legends/mobile/) · [Command guide](docs/COMMANDS.md) · [Run it for friends](#run-it-for-friends) · [How it is built](docs/DEVELOPING.md)
 
 ## One weapon. For ever. And it is hungry.
 
@@ -56,6 +56,8 @@ Your first blow will *tickle* a rat. Years of melding later you will MUTILATE, O
 ## Play
 
 **In your browser:** open [the website](https://entropical86.github.io/lakes-of-legends/) and press Play now. You play alone, with Victoria and Jack, and your characters are kept in that browser.
+
+**On your phone:** open [the mobile version](https://entropical86.github.io/lakes-of-legends/mobile/). Same lakes, same Jack, with buttons for your thumbs, and it plays without internet. To bring a character along, open that same page on your PC and scan the code it shows.
 
 **From your own computer:** press the green **Code** button above, then **Download ZIP**. Unpack it, open `index.html` in Chrome or Edge, and choose a folder for your save file.
 

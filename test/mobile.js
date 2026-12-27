@@ -1,0 +1,44 @@
+/* The mobile version on phones of common sizes, by really tapping. Needs Playwright: node test/mobile.js
+   Checks that nothing falls off the screen, that a character travels from the PC by scan code, that the characters of the
+   PC version are never touched, that the game goes on without internet, and that a minute of blind tapping breaks nothing. */
+const assert = require('assert'), fs = require('fs'), http = require('http'), os = require('os'), path = require('path'), { chromium } = require('playwright'), { execFileSync } = require('child_process');
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'lakes-')), TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json' }; execFileSync('node', [path.join(__dirname, '..', 'site', 'build.js'), out]);
+const web = http.createServer((q, r) => { let u = q.url.split('?')[0]; if (u.endsWith('/')) u += 'index.html'; const f = path.join(out, path.normalize(u)); if (!f.startsWith(out) || !fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', TYPE[path.extname(f)] || 'application/octet-stream'); r.end(fs.readFileSync(f)); }).listen(0), at = `http://localhost:${web.address().port}/`;
+const SIZES = [[320, 568], [360, 640], [360, 780], [375, 553], [390, 664], [393, 852], [412, 784], [430, 932], [667, 375], [780, 360], [844, 390], [932, 430]];
+const errors = []; const page = async (c, url) => { const p = await c.newPage(); p.on('pageerror', e => errors.push(e.stack)); await p.goto(at + url); return p; }, ready = p => p.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 60000 });
+const hero = (name, level) => { const g = new LAKES.Game(), d = Object.assign(g.create(name, 'unliving', 'psionicist', 'm'), { level, room: 'embers:3', gold: 5e4, potions: 9, seen: Object.keys(LAKES_WORLD.rooms), met: Object.keys(LAKES_ART.faces), orbs: { crimson: 3 } }), p = g.enter(d, () => {}); p.vic.mem = Array.from({ length: 24 }, (_, i) => ['v', 'Line ' + i]); return g.data(p); };
+(async () => {
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), phone = (w, h) => b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  /* the PC: a character of the PC version, shown as a code. Its own storage must stay as it is */
+  const pc = await b.newContext({ viewport: { width: 1400, height: 900 } }), a = await page(pc, 'play/'); await a.evaluate(f => localStorage.setItem('lakes.v1', JSON.stringify({ entropical: { stamp: 5, data: (0, eval)('(' + f + ')')('Entropical', 300) } })), hero.toString());
+  const before = await a.evaluate(() => localStorage.getItem('lakes.v1')); await a.close();
+  const q = await page(pc, 'mobile/'); await q.evaluate(() => { const f = window.LAKES_QR; window.LAKES_QR = (...x) => { window.asked = x; return f(...x); }; document.querySelector('#qwho button').click(); }); await q.waitForFunction(() => window.asked); await ready(q);
+  const [url, code] = await q.evaluate(() => window.asked), dots = await q.evaluate(() => { const c = document.getElementById('qr'); return [c.width, c.clientWidth, document.getElementById('qtext').textContent]; }); assert(url.endsWith('mobile/#c=')); assert(code.length > 300 && code.length < 3500, 'the code is ' + code.length + ' long'); assert(/comes along/.test(dots[2])); assert.equal(await q.evaluate(() => localStorage.getItem('lakes.v1')), before); if (process.env.SHOTS) await q.screenshot({ path: path.join(process.env.SHOTS, 'pc.png') });
+  /* the phone: he arrives, whole */
+  const c1 = await phone(390, 664), p = await page(c1, 'mobile/#c=' + code); await ready(p); await p.tap('#ayes'); const got = await p.evaluate(() => JSON.parse(localStorage.getItem('lakes.mobile.v1')).entropical.data), was = JSON.parse(before).entropical.data;
+  for (const k in was) if (k === 'vic') assert.deepEqual(got.vic.mem, was.vic.mem.slice(-6)); else assert.deepEqual(Array.isArray(got[k]) ? got[k].slice().sort() : got[k], Array.isArray(was[k]) ? was[k].slice().sort() : was[k], k); assert(!/#/.test(p.url()));
+  /* without internet, once the game is on the phone */
+  await p.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active, null, { timeout: 30000 }); await c1.setOffline(true); await p.reload(); await ready(p); await p.tap('#chars .pick'); await p.waitForSelector('#game:not([hidden])'); await p.tap('[data-c=look]'); assert(/Exits/.test(await p.textContent('#log')));
+  /* the phone closed the game: it carries on by itself */
+  await p.reload(); await ready(p); await p.waitForSelector('#game:not([hidden])'); await c1.setOffline(false);
+  /* the back button closes a sheet, and does not leave the game */
+  await p.waitForTimeout(500); await p.tap('[data-s=you]'); await p.evaluate(() => history.back()); await p.waitForFunction(() => !document.getElementById('sheet').open); assert(await p.isVisible('#game')); await c1.close(); await pc.close();
+
+  /* every size: all buttons on the screen, large enough, and nothing wider than the phone */
+  const fits = (p, what) => p.evaluate(what => { const bad = [], H = innerHeight, W = innerWidth; if (document.documentElement.scrollWidth > W) bad.push('too wide'); for (const b of document.querySelectorAll('#game button, #cmd')) { if (b.closest('#acts') || !b.offsetParent) continue; const r = b.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1) bad.push(`${b.id || b.textContent} falls off: ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); if (r.width < 38 || r.height < 38) bad.push(`${b.id || b.textContent} is small: ${Math.round(r.width)} x ${Math.round(r.height)}`); } const l = document.getElementById('log').clientHeight; if (l < 95) bad.push(`text only ${l} high`); return bad.map(x => `${W}x${H} ${what}: ${x}`); }, what);
+  const look = async ([w, h]) => {
+    const c = await phone(w, h), p = await page(c, 'mobile/'), shot = async n => { if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `${w}x${h}-${n}.png`) }); }, bad = []; await ready(p);
+    await p.evaluate(f => localStorage.setItem('lakes.mobile.v1', JSON.stringify({ big: { stamp: 5, data: Object.assign((0, eval)('(' + f + ')')('Big', 300), { chaos: { held: true, rank: 60, melds: { crimson: 30 } } }) } })), hero.toString()); await p.reload(); await ready(p); await p.tap('#chars .pick'); await p.waitForTimeout(700); bad.push(...await fits(p, 'walking')); await shot('walk');
+    await p.tap('#typebtn'); bad.push(...await fits(p, 'typing')); await p.fill('#cmd', 'quest'); await p.press('#cmd', 'Enter'); await p.waitForTimeout(200); bad.push(...await fits(p, 'choosing')); await shot('ask'); await p.waitForTimeout(400); await p.locator('#acts button').first().tap(); await p.waitForTimeout(600);
+    const foe = p.locator('#acts .foe').first(); if (await foe.count()) { await foe.tap(); await p.waitForTimeout(700); if (await p.isVisible('#quick')) { bad.push(...await fits(p, 'fighting')); await shot('fight'); } } await c.close(); return bad;
+  };
+  const bad = []; for (let i = 0; i < SIZES.length; i += 3) bad.push(...(await Promise.all(SIZES.slice(i, i + 3).map(look))).flat()); assert.deepEqual(bad, []);
+
+  /* blind tapping, on a lake that runs twenty times as fast */
+  const wild = async seed => {
+    const c = await phone(390, 664); await c.addInitScript(() => { const f = window.setInterval; window.setInterval = (g, t) => f(g, t === 1000 ? 50 : t); }); const p = await page(c, 'mobile/'); await ready(p); await p.fill('#name', 'Tapper'); await p.tap('#begin');
+    const n = await p.evaluate(async seed => { let s = seed, taps = 0; const r = n => { s = (s * 48271) % 2147483647; return s % n; }, t0 = Date.now(); while (Date.now() - t0 < 20000) { const l = [...document.querySelectorAll(document.getElementById('sheet').open ? '#sheet button' : '#game button')].filter(b => b.offsetParent && !b.disabled && !['leave', 'm-full', 'm-install'].includes(b.id)), fight = l.filter(b => b.closest('#acts,#quick,#brace,#pad')); const b = (r(5) && fight.length ? fight : l)[r((r(5), fight.length && l.length ? Math.min(fight.length, l.length) : l.length) || 1)]; if (b) { b.click(); taps++; } if (!document.getElementById('start').hidden) throw new Error('thrown out of the game'); await new Promise(f => setTimeout(f, 12)); } return taps; }, seed);
+    const o = await p.evaluate(() => JSON.parse(localStorage.getItem('lakes.mobile.v1')).tapper.data); console.log(`${n} taps: level ${o.level}, ${o.kills} kills`); await c.close();
+  }; await Promise.all([wild(11), wild(77)]);
+  assert.deepEqual(errors, []); await b.close(); web.close(); fs.rmSync(out, { recursive: true, force: true }); console.log('The mobile version works.');
+})().catch(e => { console.error(e, errors); process.exit(1); });

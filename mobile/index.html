@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lakes of Legends, mobile</title>
+<meta name="description" content="Lakes of Legends on your phone: the whole text adventure, with thumb buttons. Free, no account, no app store.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0d1118">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lakes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loading" hidden><div><b>Lakes of Legends</b><div id="track" role="progressbar" aria-label="Preparing the pictures" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="loadnote" role="status">Preparing the pictures</p><button id="skip" hidden>Play now, the rest follows</button></div></div>
+
+<main id="start">
+  <h1 id="cover" aria-label="Lakes of Legends"></h1>
+  <div id="desk">
+    <section id="topc" class="box" hidden>
+      <h2>Play on your phone</h2>
+      <p>This is the mobile version. On a computer, <a href="../play/">the PC version</a> plays better. Pick who comes along:</p>
+      <div class="keys" id="qwho"></div>
+      <div id="codes" hidden><p id="qtext" role="status"></p><canvas id="qr" role="img" aria-label="Scan code"></canvas></div>
+    </section>
+    <section id="arrive" class="box" hidden><h2>Somebody is at the door</h2><p id="atext" role="status"></p><button class="go wide" id="ayes">Let them in</button></section>
+    <p id="nosave" class="box bad" hidden>This browser does not let the game save. Leave private browsing, or your character is gone when you close the page.</p>
+    <section id="saved" hidden><h2>Play on</h2><div id="chars"></div></section>
+    <section id="frompc" hidden><h2>From the PC version, in this browser</h2><p class="quiet">Tap one to make a copy for the mobile version. The original stays as it is.</p><div id="pcchars"></div></section>
+    <section id="install" class="box" hidden><h2>Put it on your home screen</h2><p id="itext"></p><button class="go wide" id="iyes">Make the icon</button></section>
+    <details id="newone"><summary>A new character</summary>
+      <input id="name" maxlength="14" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Name, letters only" aria-label="Character name">
+      <p id="warn" role="alert"></p>
+      <div id="sexes"><button data-s="m" aria-pressed="true">Man</button><button data-s="f" aria-pressed="false">Woman</button></div>
+      <h3>Race</h3><div class="picks" id="races"></div><p class="note" id="rnote"></p>
+      <h3>Class</h3><div class="picks" id="classes"></div><p class="note" id="cnote2"></p>
+      <button class="go wide" id="begin">Step into the mist</button>
+    </details>
+    <details id="carry"><summary>Bring a character from your PC</summary>
+      <p><b>The easy way:</b> open this same page on your PC, in the browser you play in. It shows a scan code with your character in it. Point the camera of your phone at it.</p>
+      <p><b>With text:</b> press Copy where the character is, send yourself the text, copy it here, and press Paste.</p>
+      <textarea id="ctext" rows="3" spellcheck="false" aria-label="Characters as text"></textarea>
+      <div class="keys"><button id="cout">Copy</button><button id="cpaste">Paste</button><button id="cin">Load</button></div><p id="cnote" role="status"></p>
+    </details>
+    <p class="quiet">Characters are saved on this phone, in this browser, apart from the PC version. A tribute to Legends of the Lakes, written from scratch. Not the original code or areas.</p>
+  </div>
+</main>
+
+<canvas id="scream" hidden></canvas><canvas id="boom" aria-hidden="true" hidden></canvas>
+
+<main id="game" hidden>
+  <header id="topbar"><button id="title" aria-label="Where you are. Opens the map"><b id="room"></b><span id="area"></span></button><button id="menubtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></header>
+  <div id="vitals"><div class="bar" id="hp"><i></i><span></span></div><div class="bar" id="mp"><i></i><span></span></div><div class="bar" id="xp"><i></i><span></span></div></div>
+  <div id="stage">
+    <p id="hint"></p><svg id="map" role="img" aria-label="Map of this lake"></svg>
+    <div id="view"><div id="duel" hidden><div class="side us"><canvas id="djack"></canvas><canvas id="dvic"></canvas><canvas id="dme"></canvas></div><div class="side them"><canvas id="dfoe"></canvas></div></div><div class="bar" id="foe" hidden><i></i><span></span></div></div>
+  </div>
+  <div id="middle"><div id="log" role="log" tabindex="0" aria-label="Game text"></div>
+    <div id="prayer" hidden><canvas role="img" aria-label="You kneel beside Jack, a small white dog, while candles and golden light gather around him"></canvas><p></p><button>Stop</button></div>
+    <button id="down" hidden>Newest text</button></div>
+  <div id="zone"><div id="pad" role="group" aria-label="Walk"></div><div id="acts"></div>
+    <div id="quick" hidden><button id="q-heal" class="vicc" data-o="heal"></button><button id="q-potion" class="good" data-c="quaff"></button><button id="q-flee" class="foe" data-c="flee">Flee</button></div>
+    <button id="brace" hidden><b>BRACE!</b><span>A great blow is coming. Tap now</span></button></div>
+  <nav id="tabs">
+    <button id="t-you" data-s="you"><canvas id="mtab"></canvas><span>You</span></button>
+    <button id="t-vic" data-s="vic"><canvas id="vtab"></canvas><span class="bar" id="vt"><i></i><span></span></span><span>Victoria</span></button>
+    <button id="t-jack" data-s="jack"><canvas id="jtab"></canvas><span class="bar" id="jt"><i></i><span></span></span><span>Jack</span></button>
+    <button data-s="travel"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span>Travel</span></button>
+    <button id="typebtn"><svg viewBox="0 0 24 24"><path d="M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span>Type</span></button>
+  </nav>
+  <div id="typer">
+    <div id="towhom" role="group" aria-label="Who are you talking to"><button data-t="command">Command</button><button data-t="victoria">Victoria</button><button data-t="jack">Jack</button></div>
+    <div id="recent"></div>
+    <form id="form"><button type="button" id="hush" aria-label="Close the keyboard"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button><input id="cmd" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="What you type"><button class="go">Send</button></form>
+  </div>
+</main>
+
+<dialog id="sheet" aria-labelledby="stitle">
+  <header><button id="hback">All topics</button><h2 id="stitle"></h2><button id="sclose">Close</button></header>
+  <div id="sheets">
+    <section id="s-you"><div class="who2"><canvas id="mine"></canvas><div><b id="pname"></b><p id="pinfo"></p><p id="purse"></p></div></div><p class="quiet" id="fx"></p>
+      <button id="armpic" data-c="weapon" aria-label="Look at your weapon"><canvas></canvas><span id="armname"></span></button><div id="orbs"></div>
+      <div class="keys"><button data-c="equipment">What I wear</button><button id="b-best" data-c="wear all">Wear the best</button><button id="b-meld" data-c="meld">Meld orbs</button><button data-c="inventory">Bag</button><button id="b-sell" data-c="sell all">Sell spare gear</button><button data-c="skills">Skills</button><button data-c="score">Score</button><button data-c="quest">Quest</button></div></section>
+    <section id="s-vic"><div class="who2"><canvas id="vface"></canvas><div><b class="v">Victoria</b><p id="vbond"></p><div class="bar" id="grace"><i></i><span></span></div></div></div><p id="vsaid"></p>
+      <div class="keys"><button class="vicc" id="v-heal" data-o="heal"></button><button class="vicc" data-o="talk">Talk to her</button><button class="vicc" data-o="advice">What now?</button><button class="vicc" id="v-shop" data-c="shop">Her shop</button><button id="v-follow" data-o="follow"></button><button id="v-chat" data-o="chat"></button></div></section>
+    <section id="s-jack"><div class="who2"><canvas id="jface"></canvas><div><b class="j">Jack</b><p id="jstate"></p><div class="bar" id="jhp"><i></i><span></span></div></div></div>
+      <div class="keys"><button id="j-talk" class="jac" data-o="jack">Talk to him</button><button id="j-pray" class="go" data-c="pray">Pray for Jack</button></div></section>
+    <section id="s-travel"><svg id="bigmap" role="img" aria-label="Map of this lake"></svg><div id="spot"><span id="spotname" role="status"></span><button id="spotgo" class="vicc">Go there</button></div><p class="quiet" id="tnote"></p><div class="places" id="lakes"></div><div id="towns"><h3>In town</h3><div class="places" id="town"></div></div></section>
+    <section id="s-menu"><div class="keys one"><button id="m-help">Help</button><button data-c="hint">What should I do?</button><button data-s="keys">Your shortcuts</button><button id="m-install" hidden>Put it on your home screen</button><button id="m-full">Full screen, on or off</button><button id="m-shake"></button></div>
+      <div id="sizes"><span>Text size <b id="fsnow"></b></span><button id="small" aria-label="Smaller text">A-</button><button id="large" aria-label="Larger text">A+</button></div>
+      <div class="keys one"><button id="leave">Save and leave</button></div></section>
+    <section id="s-help"><input id="hq" type="search" placeholder="Look something up" aria-label="Look something up" autocomplete="off"><div id="hbody"></div></section>
+    <section id="s-keys"><p>A shortcut is a word of your own for one or more commands. Tap one to use it.</p><ul id="mineal"></ul>
+      <form id="addal"><input id="ak" maxlength="12" autocapitalize="off" autocorrect="off" placeholder="Name, such as go" aria-label="Name of the shortcut"><input id="av" autocapitalize="off" autocorrect="off" placeholder="What it does, such as wear all;meld all" aria-label="What it does"><button class="go">Save the shortcut</button></form><p class="quiet" id="alnote">Put semicolons between commands.</p></section>
+    <section id="s-gear"></section>
+  </div>
+</dialog>
+
+<script src="world.js"></script>
+<script src="victoria.js"></script>
+<script src="quests.js"></script>
+<script src="shop.js"></script>
+<script src="weapons.js"></script>
+<script src="gear.js"></script>
+<script src="unliving.js"></script>
+<script src="art.js"></script>
+<script src="glow.js"></script>
+<script src="help.js"></script>
+<script src="engine.js"></script>
+<script src="qr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
