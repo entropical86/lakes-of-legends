@@ -105,10 +105,15 @@ const make = ({ W, paintNum, tierOf, rainbow, cap, plain }) => ({
   faceOf(p) { return `you:${p.race}:${p.cls}${p.sex ? ':' + p.sex : ''}`; },
 
   /* ---------- the Wailing Queen ---------- */
-  /* a heal in three bolts of holy light */
-  penance(p, total, words) {
+  /* a heal in three bolts of holy light, for you or for Jack (then in percents) */
+  penance(p, total, words, to = 'heal') {
     const each = Math.floor(total / 3), l = [each, each, total - 2 * each], H = ['2', 'W', '2']; this.tell(p, `{WVictoria{G ${words}  {2\u2726 PENANCE \u2726{x`);
-    l.forEach((d, i) => { if (p.hits) p.hits.push({ to: 'heal', d, i }); this.tell(p, `   {${H[i]}${'\u2550'.repeat(5 + i * 5)}\u2550\u25ba {2\u2726 {WHoly Bolt ${'I'.repeat(i + 1)} {3+${num(d)}{x`); });
+    l.forEach((d, i) => { if (p.hits) p.hits.push({ to, d, i, bolt: true }); this.tell(p, `   {${H[i]}${'\u2550'.repeat(5 + i * 5)}\u2550\u25ba {2\u2726 {WHoly Bolt ${'I'.repeat(i + 1)} {3+${num(d)}${to === 'jack' ? '% for Jack' : ''}{x`); });
+  },
+  /* the same light, thrown at a foe */
+  smite(p, s) {
+    this.tell(p, `{WVictoria{M ${this.pick(['sees that you are fine, and turns to the enemy instead.', 'lifts one eyebrow, and then both hands.', 'smiles at it. It is not a kind smile.'])}  {2\u2726 PENANCE \u2726{x`);
+    for (let i = 0; i < 3; i++) { const f = p.foe; if (!f || f.isPlayer || f.gladiator) return; this.hurt(p, f, s.swing * .25, `   {${'2W2'[i]}${'\u2550'.repeat(6 + i * 5)}\u25ba {2\u2726 {WHoly Bolt ${'I'.repeat(i + 1)}{w`, true, s, { by: 'vic', bolt: true, i }); }
   },
   /* the last thing she can do for you: nobody who hears it can stay */
   canScream(p) { return p.vic && p.vic.on && p.foe && !p.foe.isPlayer && !p.foe.gladiator && this.t >= (p.screamAt || 0); },

@@ -1,6 +1,6 @@
 /* 16-colour ANSI art, drawn in code. A picture is {w, h, px}: px holds one colour (0 to 15) per dot,
    and two dots stacked make one text cell, so an 80 x 48 picture is 80 columns by 24 rows.
-   Pictures are asked for by a small order: {t:'scene'|'face'|'logo'|'death'|'banner'|'weapon'|'gear'|'piece', ...}. */
+   Pictures are asked for by a small order: {t:'scene'|'face'|'logo'|'death'|'banner'|'weapon'|'gear'|'piece'|'finish'|'faint', ...}. */
 (function (root) {
 'use strict';
 const PAL = ['#000000', '#0000aa', '#00aa00', '#00aaaa', '#aa0000', '#aa00aa', '#aa5500', '#aaaaaa', '#555555', '#5555ff', '#55ff55', '#55ffff', '#ff5555', '#ff55ff', '#ffff55', '#ffffff'];
@@ -14,20 +14,32 @@ class Pic {
   constructor(w, h, bg = 0) { this.w = w; this.h = h; this.px = new Int8Array(w * h).fill(bg); }
   set(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.px[y * this.w + x] = c; }
   get(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.px[(y | 0) * this.w + (x | 0)] : -1; }
-  mix(x, y, ramp, t) { x |= 0; y |= 0; const p = cl(t) * (ramp.length - 1), i = Math.floor(p); this.set(x, y, ramp[Math.min(ramp.length - 1, i + (p - i > BAY[(y & 3) * 4 + (x & 3)] ? 1 : 0))]); }
+  mix(x, y, ramp, t) {
+    x |= 0; y |= 0; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const n = ramp.length - 1, p = (t > 1 ? 1 : t < 0 ? 0 : t) * n, i = Math.floor(p), k = p - i > BAY[(y & 3) * 4 + (x & 3)] ? i + 1 : i; this.px[y * this.w + x] = ramp[k > n ? n : k];
+  }
   /* a lit ball; light from the upper left */
-  ball(cx, cy, rx, ry, ramp, k = 1) { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const u = (x - cx) / rx, v = (y - cy) / ry, d = u * u + v * v; if (d <= 1) this.mix(x, y, ramp, k * (.62 - u * .32 - v * .38 - d * .22 + (d < .8 ? .06 : -.12))); } }
+  ball(cx, cy, rx, ry, ramp, k = 1) {
+    const x0 = Math.max(0, Math.floor(cx - rx)), x1 = Math.min(this.w - 1, cx + rx), y1 = Math.min(this.h - 1, cy + ry);
+    for (let y = Math.max(0, Math.floor(cy - ry)); y <= y1; y++) { const v = (y - cy) / ry, vv = v * v; if (vv <= 1) for (let x = x0; x <= x1; x++) { const u = (x - cx) / rx, d = u * u + vv; if (d <= 1) this.mix(x, y, ramp, k * (.62 - u * .32 - v * .38 - d * .22 + (d < .8 ? .06 : -.12))); } }
+  }
   dot(cx, cy, rx, ry, c) { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) this.set(x, y, c); }
-  /* a filled shape shaded along x (dx) and y (dy) */
+  /* a filled shape shaded along x (dx) and y (dy). For each row: where the edges cross it, and then only the dots in between. */
   poly(pts, ramp, dx = -.5, dy = -.5, base = .5) {
-    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    for (let y = Math.floor(y0); y <= y1; y++) for (let x = Math.floor(x0); x <= x1; x++) { let ins = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [a, b] = pts[i], [c, d] = pts[j]; if (b > y + .5 !== d > y + .5 && x + .5 < (c - a) * (y + .5 - b) / (d - b) + a) ins = !ins; } if (ins) typeof ramp === 'number' ? this.set(x, y, ramp) : this.mix(x, y, ramp, base + dx * ((x - x0) / (x1 - x0 || 1) - .5) + dy * ((y - y0) / (y1 - y0 || 1) - .5)); }
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const flat = typeof ramp === 'number', wide = x1 - x0 || 1, high = y1 - y0 || 1, left = Math.max(0, Math.floor(x0)), right = Math.min(this.w - 1, Math.floor(x1)), low = Math.min(this.h - 1, y1), n = pts.length, cut = [];
+    for (let y = Math.max(0, Math.floor(y0)); y <= low; y++) {
+      const Y = y + .5; cut.length = 0; for (let i = 0, j = n - 1; i < n; j = i++) { const p = pts[i], q = pts[j]; if (p[1] > Y !== q[1] > Y) cut.push((q[0] - p[0]) * (Y - p[1]) / (q[1] - p[1]) + p[0]); }
+      if (cut.length > 2) cut.sort((a, b) => a - b); const down = dy * ((y - y0) / high - .5);
+      for (let c = 0; c + 1 < cut.length; c += 2) { const end = cut[c + 1], one = cut.length === 2 && cut[0] > end, a = one ? end : cut[c], b = one ? cut[0] : end; for (let x = Math.max(left, Math.ceil(a - .5)); x <= right && x + .5 < b; x++) flat ? this.px[y * this.w + x] = ramp : this.mix(x, y, ramp, base + dx * ((x - x0) / wide - .5) + down); }
+    }
   }
   line(x0, y0, x1, y1, c, t = 1) { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))) || 1; for (let i = 0; i <= n; i++) for (let a = 0; a < t; a++) for (let b = 0; b < t; b++) this.set(x0 + (x1 - x0) * i / n + a, y0 + (y1 - y0) * i / n + b, c); }
   /* lay a picture (with -1 as clear) on top, with an outline */
   over(p, ox = 0, oy = 0, edge = 0) {
-    if (edge !== null) for (let y = -1; y <= p.h; y++) for (let x = -1; x <= p.w; x++) if (p.get(x, y) < 0 && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(d => p.get(x + d[0], y + d[1]) >= 0)) this.set(x + ox, y + oy, edge);
-    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.px[y * p.w + x] >= 0) this.set(x + ox, y + oy, p.px[y * p.w + x]);
+    const { w, h, px } = p; let a = w, b = -1, c = h, d = -1; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (px[i] >= 0) { if (x < a) a = x; if (x > b) b = x; if (y < c) c = y; d = y; } if (b < 0) return; /* only the part where something was drawn */
+    if (edge !== null) { const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && px[y * w + x] >= 0; for (let y = c - 1; y <= d + 1; y++) for (let x = a - 1; x <= b + 1; x++) if (!on(x, y) && (on(x + 1, y) || on(x - 1, y) || on(x, y + 1) || on(x, y - 1) || on(x + 1, y + 1) || on(x - 1, y - 1) || on(x + 1, y - 1) || on(x - 1, y + 1))) this.set(x + ox, y + oy, edge); }
+    for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) { const v = px[y * w + x]; if (v >= 0) this.set(x + ox, y + oy, v); }
   }
 }
 const clear = (w, h) => new Pic(w, h, -1);
@@ -265,10 +277,39 @@ function prayer(o, w = 80, h = 48) {
   if (o.rise > 0 && o.rise < .16) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (BAY[(y & 3) * 4 + (x & 3)] > o.rise * 6.5) p.set(x, y, 15);
   return p;
 }
+/* Jack finishes something. f: 0 to 1, how far; the background is left open, so that it can fly over the text */
+function finish(o, w = 80, h = 40) {
+  const f = o.f === undefined ? .55 : o.f, p = clear(w, h), k = h / 90, r = seeded(o.move + o.kills), cx = w / 2, cy = h * .5, hot = o.boss ? [R.fire, R.gold, R.pink] : [[1, 9, 11, 15], R.gold, R.pink], pop = Math.min(1, f * 5), out = cl((f - .8) * 5);
+  /* the burst */
+  for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + r() * .1, L = (.35 + r() * .75) * w * .52 * pop, b = a + .035 + r() * .05; p.poly([[cx, cy], [cx + Math.cos(a) * L, cy + Math.sin(a) * L * .6], [cx + Math.cos(b) * L, cy + Math.sin(b) * L * .6]], [[4, 12, 14], [1, 9, 11], [5, 13, 15]][i % 3], 0, 0, .75 - out * .7); }
+  /* three claws */
+  if (f > .12) for (const q of [-1, 0, 1]) { const t = cl((f - .12) * 6), x0 = cx + (q * 22 + 34) * k, x1 = cx + (q * 22 - 34) * k; p.poly([[x0, 3 * k], [x0 + (x1 - x0) * t + 3 * k, 3 * k + (h - 6 * k) * t], [x0 + (x1 - x0) * t * .5 - 5 * k, 3 * k + (h - 6 * k) * t * .5]], [12, 14, 15, 15], 0, 0, .9); }
+  /* the dog himself flies through it */
+  const X = -16 * k + cl(f * 1.25) * (w + 32 * k), Y = 34 * k - Math.sin(cl(f * 1.25) * 3.14) * 8 * k, l = clear(w, h); for (let i = 1; i < 9; i++) { const c = [11, 9, 14, 13][i % 4]; for (const v of [-9, -3, 3, 9]) p.line(X - (10 + i * 6) * k, Y + v * k, X - (14 + i * 6) * k, Y + v * k, c, Math.max(1, k | 0)); }
+  terrier(l, X, Y, 1.05 * k); for (let a = 0; a < 6.283; a += .06) l.set(X + Math.cos(a) * 12 * k, Y - 24 * k + Math.sin(a) * 3 * k, a % 1 > .5 ? 14 : 15); p.over(l, 0, 0, 0);
+  /* the name of the move, in letters as large as fit, and the count below */
+  const put = (s, y, most, ramp, shake) => { const z = Math.max(1, Math.min(most, Math.floor((w - 4) / (s.length * 5.5)))), gap = z > 1 ? 2 : s.length * 6 < w ? 1 : 0; text(p, s, Math.round((w - wide(s, z, gap)) / 2) + shake, Math.round(y), z, ramp, { shadow: 4, gap }); return z; };
+  const big = put(o.move + '!', h * .51, Math.max(1, Math.round(4 * k)), hot[(f * 14 | 0) % 3], f < .3 ? Math.round(Math.sin(f * 90) * 2 * k) : 0); put((o.boss && w > 120 ? 'BOSS DOWN  ' : '') + `KILL ${o.kills} FOR JACK`, h - (big > 3 ? 10 : Math.max(9, 18 * k)), big > 3 ? 1 : Math.max(1, Math.round(2 * k)), R.gold, 0);
+  return p;
+}
+/* the alarm: Jack has fainted */
+function faint(o, w = 80, h = 48) {
+  const f = o.f || 0, p = new Pic(w, h), k = Math.min(h / 110, w / 200), on = Math.sin(f * 9) > -.2, cx = w / 2, b = Math.max(3, Math.round(9 * k));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) p.mix(x, y, [0, 4, 4, 12], .16 + .42 * Math.hypot((x - cx) / w, (y - h * .6) / h) + (on ? .14 : 0) + Math.sin(y * .7 + f * 6) * .04);
+  const edge = (x, y) => p.set(x, y, (x + y + f * 26 | 0) % (b * 2) < b ? 14 : 0); for (let x = 0; x < w; x++) for (let i = 0; i < b; i++) { edge(x, i); edge(x, h - 1 - i); } for (let y = 0; y < h; y++) for (let i = 0; i < b; i++) { edge(i, y); edge(w - 1 - i, y); }
+  const put = (s, y, z, ramp) => text(p, s, Math.round((w - wide(s, z, z > 1 ? 2 : 1)) / 2), Math.round(y), z, ramp, { shadow: 4, gap: z > 1 ? 2 : 1 }), fit = (s, most) => Math.max(1, Math.min(most, Math.floor((w - 2 * b - 6) / (s.length * 5 + (s.length - 1) * .5)))), a = fit('!! JACK !!', Math.max(1, Math.round(4 * k))), c = fit('HAS FAINTED', Math.max(1, Math.round(3 * k)));
+  put('!! JACK !!', b + 2, a, on ? [14, 14, 15] : R.fire); put('HAS FAINTED', h - b - 3 - 7 * c, c, on ? [12, 15, 15] : [4, 12, 12]);
+  /* flat on his back, four paws up, stars around his head */
+  const l = clear(w, h), y = b + 2 + 7 * a + (h - 2 * b - 5 - 7 * a - 7 * c) * .66, z = Math.min(k, (h - 2 * b - 7 * a - 7 * c) / 44), FUR = [8, 7, 15, 15], T = Math.sin(f * 5) * z; l.line(cx + 26 * z, y + 4 * z, cx + 36 * z, y + 1 * z, 15, Math.max(1, Math.round(3 * z)));
+  for (const [q, c] of [[-4, 0], [4, 1], [16, 1], [23, 0]]) { l.poly([[cx + (q - 2.4) * z, y], [cx + (q + 2.4) * z, y], [cx + (q + 2) * z + T * (c ? 1 : -1), y - 17 * z], [cx + (q - 2) * z + T * (c ? 1 : -1), y - 17 * z]], FUR, -.4, 0, .75); l.ball(cx + q * z + T * (c ? 1 : -1), y - 17 * z, 2.8 * z, 2.4 * z, FUR, 1.2); }
+  l.ball(cx + 10 * z, y + 2 * z, 20 * z, 9 * z, FUR, 1.15); l.ball(cx + 18 * z, y + 3 * z, 7 * z, 5 * z, [0, 0, 8]); l.ball(cx + 4 * z, y + 5 * z, 5 * z, 3.4 * z, [4, 6, 14]); terrier(l, cx - 17 * z, y + 1 * z, .85 * z, { asleep: 1, ears: 6 }); l.poly([[cx - 19 * z, y + 12 * z], [cx - 15 * z, y + 12 * z], [cx - 15.4 * z, y + 18 * z], [cx - 18.6 * z, y + 18 * z]], [12, 13], 0, 0, .6); p.over(l);
+  for (let i = 0; i < 6; i++) { const q = i * 1.047 + f * 2.6, X = cx - 17 * z + Math.cos(q) * 21 * z, Y = y - 16 * z + Math.sin(q) * 5 * z, s = Math.max(1, Math.round(1.6 * z)); p.line(X - s, Y, X + s, Y, i % 2 ? 14 : 15); p.line(X, Y - s, X, Y + s, i % 2 ? 14 : 15); }
+  return p;
+}
 const ARMS = typeof module !== 'undefined' && module.exports ? require('./weapons.js') : root.LAKES_ARMS, GEAR = typeof module !== 'undefined' && module.exports ? require('./gear.js') : root.LAKES_GEAR;
 const weapon = (o, w = 160, h = 64) => ARMS.draw(o, w, Math.min(h, Math.round(w * .4)), { Pic, R, BAY, clear, cl, seeded });
 function draw(o, w, h) {
-  switch (o.t) { case 'scene': return scene(o.id, w, h, o.seed || 0); case 'face': return face(o.name, o.area); case 'logo': return logo(w, h); case 'death': return death(); case 'scream': return banner('BANSHEE', R.dusk, 'SCREAM'); case 'prayer': return prayer(o, w, h); case 'weapon': return weapon(o, w, h); case 'gear': return GEAR.sheet(o, w, { Pic, clear, cl, seeded }); case 'piece': return GEAR.icon(o, w, { Pic, clear, cl, seeded }); case 'banner': return banner(o.s, R[o.ramp] || R.fire, o.sub); } return new Pic(2, 2);
+  switch (o.t) { case 'scene': return scene(o.id, w, h, o.seed || 0); case 'face': return face(o.name, o.area); case 'logo': return logo(w, h); case 'death': return death(); case 'scream': return banner('BANSHEE', R.dusk, 'SCREAM'); case 'prayer': return prayer(o, w, h); case 'finish': return finish(o, w, h); case 'faint': return faint(o, w, h); case 'weapon': return weapon(o, w, h); case 'gear': return GEAR.sheet(o, w, { Pic, clear, cl, seeded }); case 'piece': return GEAR.icon(o, w, { Pic, clear, cl, seeded }); case 'banner': return banner(o.s, R[o.ramp] || R.fire, o.sub); } return new Pic(2, 2);
 }
 /* for telnet: two dots per character */
 const FG = [30, 34, 32, 36, 31, 35, 33, 37, 90, 94, 92, 96, 91, 95, 93, 97];

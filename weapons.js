@@ -14,6 +14,9 @@ const ARMS = {
 const LOOK = { crimson: 'burns', azure: 'is wrapped in living water', verdant: 'is overgrown with vines that flower', golden: 'is banded with gold and written with runes', umbral: 'trails violet shadow, and the shadow has eyes' };
 const AGES = [[100, 'Apocalyptic'], [75, 'Sundering'], [50, 'Howling'], [25, 'Restless'], [10, 'Waking']];
 
+/* What does not move is worked out once: how far every dot is from the weapon, and the weapon itself. Only the last few are kept. */
+const kept = new Map(), keep = (key, make) => { let v = kept.get(key); if (!v) { if (kept.size > 11) kept.delete(kept.keys().next().value); kept.set(key, v = make()); } return v; };
+
 /* o: {kind, melds: {colour: n}, rank, f: seconds}. The design is 160 x 64 and scales to any width. */
 function draw(o, w, h, { Pic, R, BAY, clear, cl, seeded }) {
   const k = w / 160, p = new Pic(w, h), M = o.melds || {}, rank = o.rank || 0, r = seeded(o.kind + 'x'), full = rank >= 100, f = o.f || 0;
@@ -27,10 +30,15 @@ function draw(o, w, h, { Pic, R, BAY, clear, cl, seeded }) {
 
   /* the air around it: rays and mist in the colours it has eaten */
   const reach = awake ? 26 + rank * .75 : 16;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const X = x / k, Y = y / k, d = Math.hypot(X - hx, (Y - hy) * 1.25), a = Math.atan2(Y - hy, X - hx), side = on.length ? on[Math.floor(((a / 6.2832 + .5) * on.length * 2 + .001) % on.length)] : null, ramp = side ? [0, 0, side === 'azure' ? 1 : side === 'golden' ? 6 : RAMP[side][1]] : [0, 0, 0, 8];
-    let near = 1e9; for (const s of G.s) { const L = len(s), t = cl(((X - s[0]) * (s[2] - s[0]) + (Y - s[1]) * (s[3] - s[1])) / L / L), q = at(s, t); near = Math.min(near, Math.hypot(X - q[0], Y - q[1])); }
-    const ray = awake ? Math.max(0, Math.cos(a * (rank > 40 ? 14 : 9) + f * .4)) * .3 * (1 - d / (reach * 1.6)) : 0; p.mix(x, y, ramp, .8 * Math.max(.95 - d / reach, .85 - near / (awake ? 15 + rank * .1 : 9)) + Math.max(0, ray));
+  const far = keep([o.kind, w, h].join(), () => {
+    const d = new Float64Array(w * h), turn = new Float64Array(w * h), near = new Float64Array(w * h);
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const X = x / k, Y = y / k; let n = 1e9; for (const s of G.s) { const L = len(s), t = cl(((X - s[0]) * (s[2] - s[0]) + (Y - s[1]) * (s[3] - s[1])) / L / L), q = at(s, t); n = Math.min(n, Math.hypot(X - q[0], Y - q[1])); } near[i] = n; d[i] = Math.hypot(X - hx, (Y - hy) * 1.25); turn[i] = Math.atan2(Y - hy, X - hx); }
+    return { d, turn, near };
+  });
+  const tints = on.map(c => [0, 0, c === 'azure' ? 1 : c === 'golden' ? 6 : RAMP[c][1]]), dark = [0, 0, 0, 8], rays = rank > 40 ? 14 : 9, wide = awake ? 15 + rank * .1 : 9;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    const d = far.d[i], a = far.turn[i], ramp = on.length ? tints[Math.floor(((a / 6.2832 + .5) * on.length * 2 + .001) % on.length)] : dark;
+    const ray = awake && d < reach * 1.6 ? Math.max(0, Math.cos(a * rays + f * .4)) * .3 * (1 - d / (reach * 1.6)) : 0; p.mix(x, y, ramp, .8 * Math.max(.95 - d / reach, .85 - far.near[i] / wide) + Math.max(0, ray));
   }
   for (let i = 0; i < 40 + rank; i++) p.set(r() * w, r() * h, r() < .25 ? 15 : r() < .5 && awake ? glow[2] : 8);
   /* umbral: smoke that curls away behind the weapon, and looks back */
@@ -40,6 +48,7 @@ function draw(o, w, h, { Pic, R, BAY, clear, cl, seeded }) {
   const back = clear(w, h); wind(back, false); p.over(back);
 
   /* ---------- the weapon itself ---------- */
+  const l = keep([o.kind, w, h, main, full].join(), () => {
   const l = clear(w, h), shaft = (x0, y0, x1, y1, t) => { poly(l, [[x0, y0 - t], [x1, y1 - t], [x1, y1 + t], [x0, y0 + t]], wood, .15, -.9, .75); for (let i = 0; i < 1; i += .045) { const x = x0 + (x1 - x0) * i, y = y0 + (y1 - y0) * i; line(l, x, y - t, x + 2.2, y + t, awake ? 4 : 8); } }, band = (x, y, t, ramp = gold) => { poly(l, [[x - 1.7, y - t], [x + 1.7, y - t], [x + 1.7, y + t], [x - 1.7, y + t]], ramp, 0, -.9, .85); };
   const curve = (pts, ramp, a0, a1) => { for (let t = 0; t <= 1; t += .015) { const u = 1 - t, x = u * u * u * pts[0][0] + 3 * u * u * t * pts[1][0] + 3 * u * t * t * pts[2][0] + t * t * t * pts[3][0], y = u * u * u * pts[0][1] + 3 * u * u * t * pts[1][1] + 3 * u * t * t * pts[2][1] + t * t * t * pts[3][1], z = a0 + (a1 - a0) * t; ball(l, x, y, z, z, ramp, 1.05); } };
   const eye = (x, y, z) => { ball(l, x, y, z + 1.6, z + 1.6, gold); ball(l, x, y, z, z, full ? [4, 13, 11, 14, 15] : gem, 1.15); if (awake) { dot(l, x, y, z * .3, z * .82, 0); dot(l, x, y, z * .1, z * .5, 15); } dot(l, x - z * .42, y - z * .46, z * .2, z * .16, awake ? 15 : 7); };
@@ -66,6 +75,8 @@ function draw(o, w, h, { Pic, R, BAY, clear, cl, seeded }) {
     shaft(6, 36, 106, 32, 2.3); ball(l, 6, 36, 3.8, 3.8, gold); for (const t of [.12, .36, .4, .74, .97]) band(6 + 100 * t, 36 - 4 * t, 3.4);
     curve([[108, 32], [106, 18], [112, 10], [124, 10]], gold, 3.4, 2.4); curve([[108, 32], [106, 46], [112, 54], [124, 54]], gold, 3.4, 2.4); for (const [y, x] of [[10, 146], [32, 156], [54, 146]]) { poly(l, [[y === 32 ? 108 : 122, y - 2.6], [x - 14, y - 2.2], [x - 13, y - 6], [x, y], [x - 13, y + 6], [x - 14, y + 2.2], [y === 32 ? 108 : 122, y + 2.6]], steel, .2, -.8, .95); line(l, x - 22, y, x - 5, y, awake ? glow[2] : 8); } eye(hx, hy, 6);
   }
+  return l;
+  });
   p.over(l);
 
   /* golden: bands, runes that float above and below, a crown of sparks */

@@ -133,7 +133,7 @@ const num = n => Math.round(n).toLocaleString('en-US');
 /* ---------- formulas (tune the balance here) ---------- */
 const F = {
   ramp: L => Math.min(1, L / 150),
-  mobHp: L => (14 + 9 * L) * (1 + 1.5 * F.ramp(L) + 2.6 * L / 1000),
+  mobHp: L => 1.25 * (14 + 9 * L) * (1 + 1.5 * F.ramp(L) + 2.6 * L / 1000),
   mobDmg: L => (1.4 + 1.75 * L) * (1 + .5 * Math.min(1, L / 40) + .7 * F.ramp(L) + .65 * L / 1000),
   swing: L => 2.2 + 1.15 * L,
   hp: L => 45 + 12 * L,
@@ -143,6 +143,13 @@ const F = {
   gearCost: L => Math.round(15 + L * 9),
   bossHp: 6, bossDmg: 1.5, blow: 4, splash: .65, crowd: .5, respawn: 45, bossRespawn: 150
 };
+
+/* Jack in a fight. bite: how often he bites (%), and how hard, in your blows; lead: how hard right after a skill of yours,
+   because he follows your lead. zoom: his own area attack, when you use one. end and boss: below which share of its health
+   a creature, or a boss, is his to finish. steal: a blow of yours that would kill something already below this share only
+   brings it to its knees, and he does the rest. block: how often he takes a blow for you (%), and how much of it he feels.
+   blow: what the great blow of a boss does to him when you did not brace. mend: Victoria heals him below this share of his health, by so much, every so many rounds. It costs her no grace. */
+const HOUND = { bite: [75, .3], lead: .8, zoom: .3, end: .2, boss: .06, steal: .6, block: [25, .7], blow: .6, mend: [.6, .3, 4] };
 
 class Game {
   constructor(o = {}) {
@@ -241,13 +248,44 @@ class Game {
   }
   /* he steps in front of a blow. The damage is a share of your full health, taken from his. */
   jackBlock(p, m, d) {
-    const j = p.jack; if (!j || j.down || m.gladiator || !this.chance(22)) return false;
-    j.hp -= d / this.stats(p).hp * 1.2; this.tell(p, `{y${this.pick(['Jack leaps in front of you and takes the blow!', 'Jack throws himself in between, all eleven kilos of him!', 'Jack barks at the blow. It hits him instead!'])} {D[${num(d)}]{x`);
-    if (j.hp > 0) { if (p.vic.talk && this.t - (p.vic.at || 0) > 8 && this.chance(20)) this.jackLine(p, V.JACK.LINES.block); return true; }
-    j.hp = 0; j.down = true; j.pray = 0; this.tell(p, `{Y*** Jack says "Oh", rolls over with all four paws in the air, and faints. ***{x\n{DHe cannot die. After the fight, type {Wpray{D and stay with him for a minute.{x`);
-    if (p.vic.on) this.vicSay(p, this.pick(V.JACK.DOWN)); (p.deeds = p.deeds || []).push('Jack fainted protecting the player'); return true;
+    const j = p.jack; if (!j || j.down || m.gladiator || !this.chance(HOUND.block[0])) return false;
+    const up = this.jackHurt(p, d / this.stats(p).hp * HOUND.block[1], `{y${this.pick(['Jack leaps in front of you and takes the blow!', 'Jack throws himself in between, all eleven kilos of him!', 'Jack barks at the blow. It hits him instead!'])} {D[${num(d)}]{x`);
+    if (up && p.vic.talk && this.t - (p.vic.at || 0) > 8 && this.chance(20)) this.jackLine(p, V.JACK.LINES.block); return true;
   }
-  jackRound(p) { const j = p.jack, f = p.foe; if (j && !j.down && f && !f.isPlayer && !f.gladiator && this.chance(40)) this.hurt(p, f, this.stats(p).swing * (j.treat > 0 ? .7 : .35), `{y${this.pick(['Jack\'s bite', 'Jack\'s flying leap', 'Jack\'s bite in the ankle'])}{w`, true); }
+  /* he loses this share of his health; false when he faints */
+  jackHurt(p, by, words) {
+    const j = p.jack; j.hp -= by; this.tell(p, words); if (j.hp > 0) return true;
+    j.hp = 0; j.down = true; j.pray = 0; this.art(p, { t: 'faint' }); this.tell(p, `\n${['', '   !!!   J A C K   H A S   F A I N T E D   !!!', ''].map(x => x ? `{1${x}{x` : shade('\u2588\u2588\u2593\u2592'.repeat(12), '121212121212')).join('\n')}\n{YJack says "Oh", rolls over with all four paws in the air, and is gone to the world.{x\n{DHe cannot die. After the fight, type {Wpray{D and stay with him for a minute.{x`);
+    if (p.vic.on) this.vicSay(p, this.pick(V.JACK.DOWN)); (p.deeds = p.deeds || []).push('Jack fainted protecting the player'); return false;
+  }
+  /* can he bite this one now? One killing blow a second is enough for one dog. */
+  jackReady(p, f) { const j = p.jack; return !!j && !j.down && !p.limbo && f && !f.isPlayer && !f.gladiator && f.hp > 0 && f.room === p.room && (p.zoom || j.at !== this.t); }
+  low(m) { return m.hp <= m.max * (m.boss ? HOUND.boss : HOUND.end); }
+  jackRound(p) {
+    const j = p.jack; if (!j || j.down) return;
+    const weak = this.foes(p).filter(m => this.jackReady(p, m) && this.low(m)).sort((a, b) => b.lv - a.lv)[0]; if (weak) return this.jackKill(p, weak);
+    const led = this.t - (p.lead || -9) < 3; if (this.t - (j.ran || -9) > 1 && this.jackReady(p, p.foe) && (led || this.chance(HOUND.bite[0]))) this.hurt(p, p.foe, this.stats(p).swing * (led ? HOUND.lead : HOUND.bite[1]) * (j.treat > 0 ? 1.5 : 1), `{y${led ? 'Jack follows your lead, and ' + this.pick(['his bite', 'his flying leap', 'his charge']) : this.pick(['Jack\'s bite', 'Jack\'s flying leap', 'Jack\'s bite in the ankle', 'Jack\'s charge'])}{w`, true, null, { by: 'jack' });
+  }
+  /* you hit everything, so he runs circles through everything. What your wave brought to its knees, he finishes. */
+  jackZoom(p, s) {
+    const j = p.jack, l = this.foes(p), got = []; j.ran = this.t; this.tell(p, `{2\u2726 ${shade('ZOOMIES!', '123456')} {2\u2726 {YJack runs circles through ${l.length > 1 ? 'all ' + l.length + ' of them' : 'the fight'}, biting whatever goes past!{x`);
+    for (const m of l) { if (!this.mobs.includes(m) || !this.players.includes(p)) continue; if (this.low(m)) { got.push(m); this.jackKill(p, m, true); } else { this.hurt(p, m, s.swing * HOUND.zoom * (j.treat > 0 ? 1.5 : 1), '{yJack\'s zoomies{w', true, s, { by: 'jack' }); if (this.mobs.includes(m) && this.low(m)) { got.push(m); this.jackKill(p, m, true); } } }
+    if (got.length && p.panels) this.art(p, { t: 'finish', move: got.length > 1 ? got.length + ' at once' : 'zoomies', kills: j.kills, boss: got.some(m => m.boss) });
+  }
+  /* the killing blow. The kill is yours: experience, gold, loot and quests count as always. */
+  jackKill(p, m, quiet) {
+    const j = p.jack, d = Math.max(1, Math.ceil(m.hp), Math.round(this.stats(p).swing * (.9 + this.rng() * .6))), n = tierOf(d); j.at = this.t; j.kills = (j.kills || 0) + 1; m.hp = 0; const nth = ` {D(killing blow number ${num(j.kills)}){x`;
+    if (p.hits) p.hits.push({ to: 'foe', d, n, dead: true, by: 'jack', end: true });
+    if (quiet) { this.tell(p, `{2\u2726 {YJack snaps up ${nm(m, 'Y')} on the way past! ${paintNum(d, n)}${nth}`); return this.slay(p, m); }
+    const [move, how] = this.pick(m.boss ? V.JACK.ENDBOSS : V.JACK.END), name = move.toUpperCase(), bar = '\u2580\u2584'.repeat(4); if (p.panels || m.boss || j.kills % 100 === 0) this.art(p, { t: 'finish', move: name, kills: j.kills, boss: !!m.boss });
+    this.tell(p, `${shade(bar, '1246')} {2\u2726 {WJACK: {x${shade(name + '!', '122456')} {2\u2726 ${shade(bar, '6421')}{x\n{Y${how}{x ${paintNum(d, n)}${nth}`); this.slay(p, m);
+    if (j.kills % 100 === 0 && !m.boss) this.jackSay(p, `That was number ${num(j.kills)}! I have been counting. On my toes.`);
+  }
+  /* Victoria looks after him too, and that never costs you anything */
+  jackMend(p) {
+    const j = p.jack, [below, by, wait] = HOUND.mend; if (j && j.mend > 0) j.mend--; if (!j || j.down || !p.vic || !p.vic.on || j.mend > 0 || j.hp >= below) return;
+    j.mend = wait; j.hp = Math.min(1, j.hp + by); this.penance(p, Math.round(by * 100), this.pick(['turns to Jack, and three bolts of light find him.', 'sings one low note over Jack, and the light obeys.', 'points at Jack without even looking.']), 'jack');
+  }
   jackFinds(p, m) {
     if (!p.jack || p.jack.down || !this.chance(12)) return; if (this.chance(25) && p.potions < 20) { p.potions++; return this.tell(p, '{yJack trots up with a healing potion in his mouth. "Fowwnd it," he says, and drops it on your foot.{x'); }
     const g = Math.ceil(F.gold(m.lv) * 2); p.gold += g; this.tell(p, `{yJack digs through its pockets and finds {Y${num(g)} gold{y.{x`);
@@ -276,11 +314,13 @@ class Game {
   grace(p, n) { p.vic.grace = Math.max(0, p.vic.grace - n); if (n && p.vic.grace < 10) this.tell(p, '{MVictoria\'s light flickers. {DShe has no more healing in her until this fight is over.{x'); }
   vicHeal(p, pc, words, plainly) { const s = this.stats(p), h = Math.round(s.hp * pc / 100 * (1 + Math.min(.2, p.vic.bond / 5000)) * (1 + (p.beads.mercy || 0) / 50)); p.hp = Math.min(s.hp, p.hp + h); if (!plainly) return this.penance(p, h, words); this.tell(p, `{WVictoria{G ${words} {D[+${num(h)}]{x`); }
   vicRound(p) {
-    const v = p.vic, f = p.foe; if (!v || !v.on || !f || f.isPlayer || f.gladiator) return; const s = this.stats(p); for (const k of ['cure', 'save']) if (p['v' + k] > 0) p['v' + k]--;
+    const v = p.vic, f = p.foe; if (!v || !v.on || !f || f.isPlayer || f.gladiator) return; const s = this.stats(p); for (const k of ['cure', 'save', 'smite']) if (p['v' + k] > 0) p['v' + k]--;
     if (p.hp < s.hp * .28 && !p.vsave && v.grace >= 35) { p.vsave = 5; this.vicHeal(p, 28, 'rises into the air, and three bolts of light tear out of her hands into you!'); this.grace(p, 35); return this.vicEvent(p, 'save', '', 60); }
     if (p.hp < s.hp * .6 && !p.vcure && v.grace >= 10) { p.vcure = 3; this.vicHeal(p, 8, 'points at you, and the light obeys.'); this.grace(p, 10); return this.vicEvent(p, 'heal', '', 10); }
     if (this.lastBreath(p, s)) return;
-    if (this.chance(35)) { this.hurt(p, f, s.swing * .5, `{M${this.pick(['Victoria\'s wail', 'Victoria\'s lament', 'Victoria\'s cold hand'])}{w`, true, s); if (this.mobs.includes(f) && !f.fx.weak && this.chance(20)) { f.fx.weak = { n: 3, v: 15 }; this.tell(p, `{M${Nm(f, 'M')} shivers. {DIt hits 15% less hard for a moment.{x`); } }
+    /* nobody needs her light just now, so the foe gets it. Her next small heal waits for it. */
+    if (!p.vsmite && !p.vcure && p.hp > s.hp * .75 && v.grace >= 35 && !f.wind) { p.vsmite = 4; p.vcure = 3; p.vheal = Math.max(p.vheal || 0, this.t + 6); return this.smite(p, s); }
+    if (this.chance(35)) { this.hurt(p, f, s.swing * .5, `{M${this.pick(['Victoria\'s wail', 'Victoria\'s lament', 'Victoria\'s cold hand'])}{w`, true, s, { by: 'vic' }); if (this.mobs.includes(f) && !f.fx.weak && this.chance(20)) { f.fx.weak = { n: 3, v: 15 }; this.tell(p, `{M${Nm(f, 'M')} shivers. {DIt hits 15% less hard for a moment.{x`); } }
   }
   /* you spoke to her: do what was asked, then answer. Returns what she did, for the talking part. */
   vicHear(p, text) {
@@ -289,7 +329,8 @@ class Game {
     if (!v.on) { this.tell(p, '{DVictoria is waiting at the temple. Say {Wvictoria come{D to call her.{x'); return null; }
     if (/\b(stay|wait) (here|behind)\b|\bgo (home|away)\b/i.test(text)) { v.on = false; this.vicSay(p, 'As you wish. I\'ll be at the temple, reorganising the candles. Call me and I\'ll come.'); return null; }
     if (/\b(be quiet|hush|shut up|silence)\b/i.test(text)) { v.talk = 0; did.push('she agreed to stop chattering unless spoken to'); } else if (/\b(talk more|be chatty|chatty|speak up)\b/i.test(text)) { v.talk = 2; did.push('she agreed to chatter freely'); }
-    if (/\b(heal|cure|patch|hurt|genees)/i.test(text) && p.hp < this.stats(p).hp) { if (this.t < (p.vheal || 0)) did.push('she is still catching her breath from the last healing'); else if (v.grace < 20) { did.push('she could not heal: her grace is used up and only returns between fights'); this.tell(p, '{MVictoria holds out her hands, and nothing comes. {DHer grace returns between fights, and faster while you rest.{x'); } else { p.vheal = this.t + 10; this.vicHeal(p, p.foe ? 15 : 40, 'closes her eyes, and warmth pours into you.'); this.grace(p, 20); did.push('she healed the player'); } }
+    if (/\b(heal|cure|patch|mend|genees)/i.test(text) && /\bjack\b/i.test(text)) { if (p.jack.down) did.push('she could not heal Jack: he has fainted, and only a minute of prayer wakes him'); else { p.jack.hp = 1; did.push('she healed Jack completely, which costs her nothing'); this.tell(p, '{WVictoria{G lays one finger on Jack\'s nose. He is as good as new.{x'); } }
+    else if (/\b(heal|cure|patch|hurt|genees)/i.test(text) && p.hp < this.stats(p).hp) { if (this.t < (p.vheal || 0)) did.push('she is still catching her breath from the last healing'); else if (v.grace < 20) { did.push('she could not heal: her grace is used up and only returns between fights'); this.tell(p, '{MVictoria holds out her hands, and nothing comes. {DHer grace returns between fights, and faster while you rest.{x'); } else { p.vheal = this.t + 10; this.vicHeal(p, p.foe ? 15 : 40, 'closes her eyes, and warmth pours into you.'); this.grace(p, 20); did.push('she healed the player'); } }
     if (/\bscream\b/i.test(text)) { if (this.canScream(p)) { this.bansheeScream(p); return null; } this.vicSay(p, p.foe && !p.foe.gladiator ? `I cannot scream again yet. Give my throat ${Math.max(1, Math.ceil((p.screamAt || 0) - this.t))} seconds, dear.` : 'I keep that one for a real fight. It is terrible for the glassware.'); return null; }
     if (/\b(bless|protect|buff)\b/i.test(text)) did.push('nothing new: her blessing is always on the player and never wears off');
     if (/\bsell (all|everything|my|this|the|these|it)\b/i.test(text)) { CMD.sell(this, p, 'all'); return null; }
@@ -400,7 +441,7 @@ class Game {
     p.hp = Math.min(s.hp, p.hp + Math.ceil(s.hp * rate * s.regen * temple / 100));
     p.mana = Math.min(s.mana, p.mana + Math.ceil(s.mana * (rate * temple || 3.5) / 100));
     if (p.vic && !p.foe) { const v = p.vic, g = v.grace; v.grace = Math.min(100, g + ({ standing: 2, resting: 5, praying: 5, sleeping: 5 }[p.pose]) * temple); if (v.on && p.pose === 'standing' && p.hp < s.hp * .5 && v.grace > 60) { this.vicHeal(p, 20, 'mends the worst of it while you walk.', true); v.grace -= 15; } }
-    if (p.jack && !p.jack.down && !p.foe) p.jack.hp = Math.min(1, p.jack.hp + .06 * temple);
+    if (p.jack && !p.jack.down && !p.foe) p.jack.hp = Math.min(1, p.jack.hp + (p.vic && p.vic.on ? .15 : .06) * temple);
     if (p.pose !== 'standing' && p.hp + p.mana > was && p.hp === s.hp && p.mana === s.mana) this.tell(p, '{GYou feel completely restored.{x');
   }
 
@@ -428,7 +469,7 @@ class Game {
         if (p.comp.k === 'healer') p.hp = Math.min(s.hp, p.hp + Math.ceil(s.hp * .05));
       }
       if (p.foe) this.vicRound(p);
-      if (p.foe) this.jackRound(p);
+      if (p.foe) this.jackRound(p); if (p.foe && !p.foe.isPlayer && !p.foe.gladiator) this.jackMend(p);
       for (const k in p.cd) if (--p.cd[k] <= 0) delete p.cd[k];
     }
     for (const p of this.players) if (!p.foe) for (const k in p.cd) if (--p.cd[k] <= 0) delete p.cd[k];
@@ -475,14 +516,15 @@ class Game {
   blow(p, m, s) {
     const ready = p.guard > 0; p.guard = 0; let d = F.mobDmg(m.lv) * F.bossDmg * F.blow * (.9 + this.rng() * .2) * (m.fx.weak ? 1 - m.fx.weak.v / 100 : 1) * Math.min(2.5, Math.max(.4, 1 + (m.lv - p.level) / Math.max(12, p.level) * 1.5)) * (1 - s.ward / 100) * (ready ? .22 : 1) * (p.comp && p.comp.k === 'shieldmate' ? .67 : 1); d = Math.max(1, Math.round(d)); p.hp -= d;
     const n = tierOf(d); if (p.hits) p.hits.push({ to: 'me', d, n, big: true, held: ready }); this.tell(p, ready ? `{G${Nm(m, 'G')} strikes, and you hold! {x${paintNum(d, n)} {GIt staggers: your next blow hits half as hard again.{x` : `{1${Nm(m, '1')} lands the great blow! {xIt ${paintHit(DAMAGE[n][1], n)}{R you. ${paintNum(d, n)}{x`); if (ready) p.open = this.t + 8;
+    if (!ready && p.jack && !p.jack.down) this.jackHurt(p, HOUND.blow, `{yThe blow catches Jack as well, and he rolls over three times. {D(Had you braced, he would have hidden behind you.){x`);
     if (p.hp <= 0) return this.die(p, m.name); this.lastBreath(p, s);
   }
   /* skills that reach everybody in the room; whoever is hit joins the fight */
   area(p, k, s) {
     const main = p.foe, all = this.mobsIn(p.room).filter(m => !m.gladiator && m !== main); if (main.isPlayer || main.gladiator) return this.strike(p, k.pow, k.line, s);
-    this.tell(p, `{C${k.line}${all.length ? `, and it reaches all ${all.length + 1} of them` : ''}!{x`); const hit = [main, ...all]; for (const m of all) { if (!m.foes.includes(p)) m.foes.push(p); }
+    this.tell(p, `{C${k.line}${all.length ? `, and it reaches all ${all.length + 1} of them` : ''}!{x`); const hit = [main, ...all]; p.zoom = !!p.jack && !p.jack.down; for (const m of all) { if (!m.foes.includes(p)) m.foes.push(p); }
     for (const m of hit) { if (!this.mobs.includes(m) || !this.players.includes(p)) continue; this.hurt(p, m, s.swing * k.pow * (m === main ? 1 : F.splash), k.kind === 'panic' ? '{MThe nightmare' : '{CThe wave', false, s); if (k.kind === 'panic' && this.mobs.includes(m)) { m.fx.weak = { n: 5, v: 20 }; if (this.chance(m.boss ? 30 : 65)) { this.stun(p, m, m.boss ? 1 : 2, 'flees in circles from something only it can see'); } } }
-    if (!p.foe) { const o = this.mobs.find(m => m.foes.includes(p) && m.room === p.room); if (o) p.foe = o; }
+    if (p.zoom) this.jackZoom(p, s); p.zoom = false; if (!p.foe) { const o = this.mobs.find(m => m.foes.includes(p) && m.room === p.room); if (o) p.foe = o; }
   }
   stun(p, m, n, how) { m.fx.stun = n; this.tell(p, `{Y${Nm(m, 'Y')} ${how || 'is stunned'}!{x${m.wind ? ' {GThe great blow comes to nothing.{x' : ''}`); if (m.wind) { m.wind = 0; m.rest = 4 + this.r(3); } }
   strike(p, mult, line, s) {
@@ -490,20 +532,20 @@ class Game {
     if (!line && this.chance(f.isPlayer ? this.stats(f).dodge : 6)) return this.tell(p, `{DYou miss ${nm(f, 'D')}.{x`);
     this.hurt(p, f, s.swing * mult, line, false, s);
   }
-  hurt(p, f, d, line, quiet, s) {
+  hurt(p, f, d, line, quiet, s, by) {
     s = s || this.stats(p); if (!quiet && p.open) { if (p.open >= this.t) d *= 1.5; p.open = 0; }
     const crit = !quiet && this.chance(s.crit), fl = f.level || f.lv; d *= (.85 + this.rng() * .3) * (crit ? 2 : 1);
     d *= Math.min(1.4, Math.max(.4, 1 + (p.level - fl) / Math.max(12, fl) * .8));
     if (f.isPlayer) d *= .45 * (1 - this.stats(f).ward / 100);
     d = Math.max(1, Math.round(d));
-    const n = tierOf(d), v = i => paintHit(DAMAGE[n][i], n); f.hp -= d; if (p.hits) p.hits.push({ to: 'foe', d, n, crit, dead: f.hp <= 0 }); if (f.hits) f.hits.push({ to: 'me', d, n });
+    const n = tierOf(d), v = i => paintHit(DAMAGE[n][i], n), his = f.hp <= f.max * HOUND.steal && this.jackReady(p, f); f.hp -= d; const jacks = f.hp <= 0 && his; if (jacks) f.hp = 1; if (p.hits) p.hits.push({ to: 'foe', d, n, crit, dead: f.hp <= 0, ...by }); if (f.hits) f.hits.push({ to: 'me', d, n });
     if (!quiet) p.top = Math.max(p.top || 0, d);
     if (n === CHAOTIC && !quiet && this.t - (p.chaosAt || -99) > 45) { p.chaosAt = this.t; this.art(p, { t: 'banner', s: 'CHAOTIC', ramp: 'fire', sub: d + ' DAMAGE' }); }
     this.tell(p, (line ? line.startsWith('{') ? `${line} ${v(1)} {y${nm(f, 'y')}` : `{C${line}, and {y${nm(f, 'C')} is ${v(3)}` : `{wYou ${v(2)} {y${nm(f, 'y')}`) + (crit ? `{D, ${shade('CRITICAL HIT!', '1212')}` : '{D.') + ` ${paintNum(d, n)}`);
     if (f.isPlayer) this.tell(f, `{r${p.name} ${v(1)}{r you. ${paintNum(d, n)}`);
     if (s.leech && !quiet) p.hp = Math.min(s.hp, p.hp + Math.ceil(d * s.leech / 100));
     if (s.sip && !quiet) p.mana = Math.min(s.mana, p.mana + Math.ceil(s.mana * s.sip / 100));
-    if (f.hp <= 0) f.isPlayer ? this.duelWon(p, f) : this.slay(p, f);
+    if (jacks || !p.zoom && f.hp > 0 && this.jackReady(p, f) && this.low(f)) { if (!p.zoom) this.jackKill(p, f); } else if (f.hp <= 0) f.isPlayer ? this.duelWon(p, f) : this.slay(p, f);
     return d;
   }
   duelWon(p, f) {
@@ -693,7 +735,7 @@ class Game {
     let who = p;
     if (k.kind === 'heal' && arg) { who = this.here(p).find(q => q.name.toLowerCase().startsWith(arg.toLowerCase())); if (!who) return this.tell(p, 'They are not here.'); }
     p.mana -= cost; p.cd[k.name] = k.cd; p.lag = 2; if (p.pose !== 'standing') p.pose = 'standing';
-    const f = p.foe;
+    const f = p.foe; if (!self) p.lead = this.t;
     if (k.kind === 'heal') { const h = Math.round(this.stats(who).hp * k.pow / 100); who.hp = Math.min(this.stats(who).hp, who.hp + h); this.tell(p, `{G${k.line} {D[+${num(h)}]{x`); if (who !== p) this.tell(who, `{G${p.name} heals you. {D[+${num(h)}]{x`); return; }
     if (k.kind === 'buff') { p.fx[k.name] = Object.assign({}, k.pow); return this.tell(p, `{C${k.line}{x`); }
     if (k.kind === 'area' || k.kind === 'panic') return this.area(p, k, s);
@@ -714,7 +756,7 @@ class Game {
       mobs: this.mobsIn(p.room).map(m => ({ name: m.name, lv: m.lv, boss: !!m.boss, tag: m.gladiator ? '' : threat(p, m) })), hint: this.hint(p), ask: p.ask ? { opts: p.ask.opts.map(o => plain(o[0])) } : null, go: !p.foe && p.quest ? { way: this.questWay(p), open: this.canArrive(p), kind: p.quest.kind || 'hunt', dig: p.quest.kind === 'treasure' && r.area === p.quest.area, accuse: p.quest.kind === 'mystery' && p.quest.heard.length === p.quest.wit.length } : null, quest: p.quest ? this.questText(p.quest) : '',
       map: a.rooms.map((q, k) => ({ x: q[0], y: q[1], id: a.id + ':' + k, name: q[2], tag: W.rooms[a.id + ':' + k].tag, here: a.id + ':' + k === r.id, seen: p.seen.includes(a.id + ':' + k) })),
       skills: this.skills(p).filter(k => k.known && k.kind !== 'swing').map(k => ({ name: k.name, short: Object.keys(sh).find(i => sh[i] === k || sh[i].name === k.name) || '', kind: k.kind, cd: p.cd[k.name] || 0, ok: p.mana >= Math.ceil(s.mana * k.cost / 100) })),
-      vic: { on: p.vic.on, bond: V.bond(p.vic.bond), last: p.vic.last || '', talk: p.vic.talk, wait: Math.max(0, Math.ceil((p.vheal || 0) - this.t)), grace: p.vic.grace }, jack: { hp: p.jack ? p.jack.hp : 1, down: !!p.jack && p.jack.down, pray: p.jack ? p.jack.pray : 0, praying: p.pose === 'praying' }, chaos: p.chaos ? { name: plain(this.chaosName(p)), rank: p.chaos.rank } : null, arm: Object.assign(this.armArt(p), { name: plain(this.chaosName(p)), can: this.canMeld(p) }), orbs: p.orbs, spare: this.spare(p).length, better: p.inv.some(i => this.better(p, i) && i.l <= p.level + 5), fx: ['Victoria\'s blessing', ...Object.keys(p.fx)]
+      vic: { on: p.vic.on, bond: V.bond(p.vic.bond), last: p.vic.last || '', talk: p.vic.talk, wait: Math.max(0, Math.ceil((p.vheal || 0) - this.t)), grace: p.vic.grace }, jack: { hp: p.jack ? p.jack.hp : 1, down: !!p.jack && p.jack.down, kills: p.jack && p.jack.kills || 0, pray: p.jack ? p.jack.pray : 0, praying: p.pose === 'praying' }, chaos: p.chaos ? { name: plain(this.chaosName(p)), rank: p.chaos.rank } : null, arm: Object.assign(this.armArt(p), { name: plain(this.chaosName(p)), can: this.canMeld(p) }), orbs: p.orbs, spare: this.spare(p).length, better: p.inv.some(i => this.better(p, i) && i.l <= p.level + 5), fx: ['Victoria\'s blessing', ...Object.keys(p.fx)]
     };
   }
 }
@@ -865,7 +907,7 @@ const CMD = {
     g.tell(p, `{gYou say to Victoria, "${a}"{x`); g.talk(p, a);
   },
   jack(g, p, a) {
-    const j = p.jack; if (!a) return g.tell(p, j.down ? '{yJack{x has fainted. Type {Wpray{x and stay with him for a minute.' : `{yJack{x is at your side, at ${Math.round(j.hp * 100)}% health. Talk to him with {Wj <anything>{x.`);
+    const j = p.jack; if (!a) return g.tell(p, j.down ? '{yJack{x has fainted. Type {Wpray{x and stay with him for a minute.' : `{yJack{x is at your side, at ${Math.round(j.hp * 100)}% health${j.kills ? `, with ${num(j.kills)} killing blow${j.kills > 1 ? 's' : ''} to his name` : ''}. Talk to him with {Wj <anything>{x.`);
     g.tell(p, `{gYou say to Jack, "${a}"{x`); g.jackTalk(p, a);
   },
   reborn(g, p, a) {
@@ -917,7 +959,7 @@ const CMD = {
   }
 };
 
-const api = { ARMS, S, Game, W, RACES, CLASSES, RANKS, COLOURS, ORBS, SLOTS, F, CMD, SHORT, SOCIAL, COMPANIONS, RARE, meldCost, meldCap, plain, validName, newName, DAMAGE, CHAOTIC, tierOf, paintHit, paintNum, PRAYER, MAX, UNDEAD, renew, raceOf, breed, calling };
+const api = { ARMS, S, HOUND, Game, W, RACES, CLASSES, RANKS, COLOURS, ORBS, SLOTS, F, CMD, SHORT, SOCIAL, COMPANIONS, RARE, meldCost, meldCap, plain, validName, newName, DAMAGE, CHAOTIC, tierOf, paintHit, paintNum, PRAYER, MAX, UNDEAD, renew, raceOf, breed, calling };
 Object.assign(Game.prototype, UNDEAD.make({ W, rainbow, cap }));
 S.install(Game, CMD, { W, F, V, SLOTS, RARE, AFFIX, COLOURS, ORBS, num });
 const quests = Q.install(Game, CMD, { W, F, V, num, plain, cap, areaOf, FULL, SPOTS });

@@ -183,7 +183,7 @@ Victoria carries a shop in her handbag, so you can buy and sell almost anywhere.
 | `buy epic helm of might` | The best, with two powers. You choose the first |
 | `buy 3 crimson orbs` | Orbs of chaos, in any colour |
 | `buy bead of strength` | A bead that makes you stronger for ever |
-| `buy sausage` | Heals Jack, who then bites twice as hard for 40 fights |
+| `buy sausage` | Heals Jack, who then bites half as hard again for 40 fights |
 | `buy candle` | Fills up Victoria's grace |
 | `buy surprise` | A box. Anything could be in it |
 
@@ -239,7 +239,7 @@ You can also write `vic` or `ask` instead of `v`. Her healing in fights, called 
 
 ## Jack
 
-Jack is a small farm dog, and he talks. He takes blows meant for you, bites, and finds things.
+Jack is a small farm dog, and he talks. He takes blows meant for you, lands the killing blow when something is nearly dead, runs through everything when you use an area skill, and finds things. He bites hardest right after you use a skill, and `brace` protects him too.
 
 | Type | What happens |
 | --- | --- |

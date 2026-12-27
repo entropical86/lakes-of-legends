@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 const build = api => {
-const { S, W, RACES, CLASSES, RANKS, COLOURS, ORBS, SLOTS, F, SHORT, SOCIAL, COMPANIONS, RARE, meldCost, meldCap, DAMAGE, CHAOTIC, tierOf, paintHit, paintNum } = api, tales = api.quests.TALES.length;
+const { S, W, RACES, CLASSES, RANKS, COLOURS, ORBS, SLOTS, F, SHORT, SOCIAL, COMPANIONS, RARE, meldCost, meldCap, DAMAGE, CHAOTIC, tierOf, paintHit, paintNum, HOUND } = api, tales = api.quests.TALES.length;
 const cap = s => s[0].toUpperCase() + s.slice(1), num = n => Math.round(n).toLocaleString('en-US');
 const area = id => W.AREAS.find(a => a.id === id), H = s => `{C${s}{x`, c = s => `{W${s}{x`;
 const list = l => l.map(s => '  * ' + s).join('\n');
@@ -263,7 +263,7 @@ ${table(Object.keys(S.BEADS).map(k => { const n = p.beads[k] || 0; return [`buy 
 You can have ${S.BEAD_MAX} of each. Every bead costs more than the one before it: the first ${num(S.beadCost(0))} gold, the tenth ${num(S.beadCost(9))}, the last ${num(S.beadCost(S.BEAD_MAX - 1))}.
 
 ${H('Everything else, at level ' + num(p.level))}
-${table([['buy crimson orb', num(S.PRICE.orb(p.level)) + ` gold, any colour, from level ${S.ORB_LEVEL}`], ['buy helm', num(F.gearCost(p.level)) + ' gold for plain armour'], ['buy outfit', 'new plain gear for every slot that has fallen behind'], ['buy fine helm', num(F.gearCost(p.level) * S.TIERS.fine[1]) + ' gold, one power'], ['buy rare helm', num(F.gearCost(p.level) * S.TIERS.rare[1]) + ' gold, one stronger power'], ['buy epic helm', num(F.gearCost(p.level) * S.TIERS.epic[1]) + ' gold, two powers'], ['buy 5 potions', num(S.PRICE.potion(p.level)) + ' gold each'], ['buy sausage', num(S.PRICE.sausage(p.level)) + ` gold: heals Jack, who bites twice as hard for ${S.TREAT} fights`], ['buy candle', num(S.PRICE.candle(p.level)) + ' gold: fills Victoria\'s grace at once'], ['buy surprise', num(S.PRICE.surprise(p.level)) + ' gold: a box. Anything could be in it']], [17, 0])}
+${table([['buy crimson orb', num(S.PRICE.orb(p.level)) + ` gold, any colour, from level ${S.ORB_LEVEL}`], ['buy helm', num(F.gearCost(p.level)) + ' gold for plain armour'], ['buy outfit', 'new plain gear for every slot that has fallen behind'], ['buy fine helm', num(F.gearCost(p.level) * S.TIERS.fine[1]) + ' gold, one power'], ['buy rare helm', num(F.gearCost(p.level) * S.TIERS.rare[1]) + ' gold, one stronger power'], ['buy epic helm', num(F.gearCost(p.level) * S.TIERS.epic[1]) + ' gold, two powers'], ['buy 5 potions', num(S.PRICE.potion(p.level)) + ' gold each'], ['buy sausage', num(S.PRICE.sausage(p.level)) + ` gold: heals Jack, who bites half as hard again for ${S.TREAT} fights`], ['buy candle', num(S.PRICE.candle(p.level)) + ' gold: fills Victoria\'s grace at once'], ['buy surprise', num(S.PRICE.surprise(p.level)) + ' gold: a box. Anything could be in it']], [17, 0])}
 You choose the power of fine, rare and epic things: ${c('buy epic helm of might')}. The powers are might, vigour, wells, needles and wards.
 
 ${H('Selling')}
@@ -329,7 +329,7 @@ add('victoria', 'Quests and allies', 'Victoria', 'What she does, and how to talk
 Her blessing is always on you: 10% more damage and some protection. It never wears off. She can also teleport you anywhere: ${c('help astral')}. And she is a merchant, with a shop in her handbag: type ${c('shop')}, or see ${c('help shop')}.
 
 ${H('In a fight')}
-${list(['She wails now and then, for half a blow, and one wail in five makes your foe hit 15% less hard for a moment.', 'She heals with Penance: three bolts of holy light, one after the other.', 'Below 60% health she heals you a little, by herself, every few rounds.', 'Below 28% she gives you a big heal, by herself.', 'All of that comes out of her grace, the bar in her panel. A small heal takes 10 of the 100, a big one 35, and one you ask for 20.', 'When her grace is used up she cannot heal until the fight is over. It comes back in about two and a half minutes, and in one when you rest.', 'She stays out of duels and gladiator fights.'])}
+${list(['She wails now and then, for half a blow, and one wail in five makes your foe hit 15% less hard for a moment.', 'She heals with Penance: three bolts of holy light, one after the other.', 'When you are above 75% health, with enough grace left, she throws Penance at your foe instead. That takes no grace, but her next small heal has to wait a moment.', 'She heals Jack with Penance as well. That is free, and never delays yours. You can ask for it too: v heal jack.', 'Below 60% health she heals you a little, by herself, every few rounds.', 'Below 28% she gives you a big heal, by herself.', 'All of that comes out of her grace, the bar in her panel. A small heal takes 10 of the 100, a big one 35, and one you ask for 20.', 'When her grace is used up she cannot heal until the fight is over. It comes back in about two and a half minutes, and in one when you rest.', 'She stays out of duels and gladiator fights.'])}
 
 ${H('Banshee Scream')}
 When you are below 25% health and she has no healing left, or it is not ready yet, she screams. Everything in the room flees to the places next door, for ${api.UNDEAD.AWAY} seconds. Then it comes back, and it is not happy. Use the time: ${c('quaff')}, or walk away. Her voice needs ${api.UNDEAD.REST} seconds before she can do it again. You can also ask her: ${c('v scream')}.
@@ -347,10 +347,10 @@ add('jack', 'Quests and allies', 'Jack', 'What he does, and how to wake him when
 `Jack is a Boerenfox: the small white farm terrier of Holland and Flanders, with a black ear, a brown ear, a golden halo and no fear of anything smaller than a barn. He talks, and nobody has ever managed to stop him. He is always with you, for free.
 
 ${H('What he does')}
-${list(['He jumps in front of you. About one blow in five lands on him instead.', 'He bites along, for a third of your blow.', 'On a treasure hunt he smells whether you are getting warmer.', 'He digs through pockets. After one kill in eight he finds gold or a potion.', 'He heals by himself between fights, and twice as fast in the temple.', 'He stays out of duels and gladiator fights.'])}
+${list(['He jumps in front of you. One blow in four lands on him instead.', `He bites along in most rounds. Right after a skill of yours he follows your lead, and bites more than twice as hard. So keep using your skills.`, `He lands the killing blow. As soon as a creature is below ${HOUND.end * 100}% health, or a boss below ${HOUND.boss * 100}%, he leaps in. Also when your own blow would finish something that was already hurt. The kill, the experience and the loot stay yours.`, `When you use an area skill he gets the zoomies: he bites everything in the fight, and finishes whatever is nearly dead.`, 'On a treasure hunt he smells whether you are getting warmer.', 'He digs through pockets. After one kill in eight he finds gold or a potion.', 'He heals by himself between fights, and twice as fast in the temple. In a fight Victoria heals him with Penance, and that never costs grace.', 'He stays out of duels and gladiator fights.'])}
 
 ${H('He faints')}
-Jack cannot die. When his health runs out he faints, and he does nothing until you bring him back.
+Jack cannot die, and he does not faint easily. The great blow of a boss hits him too, unless you ${c('brace')}: then he hides behind you. When his health runs out he faints, with an alarm you cannot miss, and he does nothing until you bring him back.
   1. Finish the fight.
   2. Type ${c('pray')}, and stay with him for one minute.
   3. If you must stop, the prayer goes on later from where you were.
